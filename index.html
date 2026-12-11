@@ -702,9 +702,9 @@ function recvPlan(k) {
   let cG = 0, cE = 0, beG = null, beE = null; const rows = [];
   for (let y = 1; y <= L; y++) {
     const m = RES.main[y], b = RES.base[y];
-    cG += b.surv;                                                     // 保證：基本保額對應之生存還本金（C）
+    if (y < L) cG += b.surv;                                          // 保證：基本保額對應之生存還本金（C）；滿期年改計祝壽金（利益分析表滿期列的「年度末領回」已含祝壽金，避免重複）
     const cashDiv = (m.divType === 'cashAnnual' || m.divType === 'cashMonthly') ? k * m.div : 0;
-    cE += m.survBase + m.survPua + cashDiv;                           // 含分享金：C＋D＋現金給付之分享金 A
+    cE += (y < L ? m.survBase + m.survPua : 0) + cashDiv;                           // 含分享金：C＋D＋現金給付之分享金 A
     if (y === L) { cG += b.surr; cE += m.surrBase + m.surrPua + k * m.divInSurr; }   // 滿期：祝壽保險金（不解約也會領到）
     if (beG == null && cG >= total) beG = y;
     if (beE == null && cE >= total) beE = y;
