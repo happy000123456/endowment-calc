@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>還本型保單試算</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* 上方封面風格頁首（藍天＋藍黃波浪，取自建議書封面）；下方一張白紙，內容排版與建議書「增值回饋分享金利益彙整表」相同，表格後接 XIRR 等欄位 */
+  --desk: #eaf3f8;
+  --paper: #fffdf8;
+  --ink: #000000;
+  --rule: #000000;
+  --info: #0000ff;
+  --brand: #8a6a3f;
+  --sky: #c9a66b;
+  --wave-blue: #89ceea;
+  --wave-deep: #0da5d6;
+  --wave-yellow: #d4a017;
+  --hdr-yellow: #fff2cc;
+  --hdr-blue: #daeef3;
+  --hdr-pink: #fbe5ec;
+  --hdr-green: #eaf1dd;
+  --num-red: #cc0000;
+  --num-blue: #3333ff;
+  --num-green: #008200;
+  --f-en: "Lato";
+  --f-zh: "Huninn";
+  --f-num: "Oswald";
+  --font: var(--f-en), var(--f-zh), "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+  --font-num: var(--f-num), var(--f-zh), "Noto Sans TC", sans-serif;
+  --gold: #d4a017;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: #f5efe3; color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.45; }
+td, .n, .pill, .rate input, .sum b { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.fontpick { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; font-size: 13px; }
+.fontpick select { font: inherit; padding: 4px 8px; border: 1px solid #d6c29c; border-radius: 8px; background: #fff; color: var(--ink); }
+.fontpick .demo { flex-basis: 100%; padding: 10px 12px; background: #fbf6ec; border-radius: 10px; font-size: 15px; }
+
+/* 頁首 */
+.hero { background: linear-gradient(160deg, #efe4cf 0%, #f6efe2 55%, #fbf7ee 100%); border-bottom: 1px solid #e6dac4; }
+.hero-in { max-width: 1240px; margin: 0 auto; padding: 28px 20px 26px; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; }
+.hero h1 { margin: 0; font-size: clamp(24px, 4.5vw, 32px); font-weight: 700; color: #4a3720; letter-spacing: .06em; text-wrap: balance; }
+.hero .sub { margin-top: 4px; color: #6b5537; font-size: 14.5px; }
+.hero .src { font-size: 12.5px; color: #8a7558; margin-top: 4px; }
+.upload { display: inline-flex; align-items: center; gap: 8px; background: var(--brand); color: #fff; border-radius: 999px; padding: 11px 22px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 18px rgba(138,106,63,.28); transition: transform .15s, box-shadow .15s; }
+.upload:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(138,106,63,.35); }
+.upload svg { width: 18px; height: 18px; }
+input[type=file] { display: none; }
+
+/* 內容卡片 */
+.page { max-width: 1240px; margin: 0 auto; padding: 22px 16px 48px; display: grid; gap: 18px; }
+.card { background: var(--paper); border-radius: 18px; border: 1px solid #ece2cf; box-shadow: 0 1px 2px rgba(90, 65, 30, .05), 0 8px 24px rgba(90, 65, 30, .06); padding: 22px 22px 24px; display: grid; gap: 12px; }
+@media (max-width: 640px) { .card { padding: 16px 12px 18px; border-radius: 14px; } .page { padding: 14px 10px 40px; gap: 14px; } }
+.card-h { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; color: #4a3720; margin: 0; }
+.card-h::before { content: ""; width: 6px; height: 20px; border-radius: 3px; background: linear-gradient(180deg, var(--brand), var(--sky)); }
+.title { margin: 0; text-align: center; font-size: 20px; font-weight: 700; }
+.info { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; color: var(--info); font-size: 15px; }
+.bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 18px; }
+h2 { margin: 6px 0 0; font-size: 14.5px; font-weight: 700; }
+h2::before { content: "● "; }
+.bar .r { display: flex; flex-wrap: wrap; gap: 4px 32px; font-weight: 500; }
+.box { border: 1px solid var(--rule); }
+/* 表頭括號內文字：紅色；含中文者紅、金交替閃動 */
+.paren { color: var(--num-red); }
+.blink { animation: gold 1.8s ease-in-out infinite; }
+@keyframes gold { 0%, 100% { color: var(--num-red); text-shadow: none; } 50% { color: var(--gold); text-shadow: 0 0 6px rgba(212, 160, 23, .45); } }
+@media (prefers-reduced-motion: reduce) { .blink { animation: none; } }
+
+/* 表格（同建議書） */
+.scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+button, label, input, tr[data-n], summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+input[type=range] { touch-action: pan-y; }
+.panel { overscroll-behavior: contain; }
+@media (max-width: 700px) { .scroll.tall { max-height: 62vh; } }
+.scroll.tall { max-height: 78vh; overflow-y: auto; border-bottom: 1px solid var(--rule); }
+table { border-collapse: collapse; width: 100%; background: var(--paper); }
+th, td { border-left: 1px solid var(--rule); border-right: 1px solid var(--rule); padding: 3px 7px; white-space: nowrap; }
+th { border: 1px solid var(--rule); font-weight: 400; font-size: 12.5px; text-align: center; vertical-align: middle; background: var(--paper); line-height: 1.3; }
+td { text-align: right; }
+table.grid td { border: 1px solid var(--rule); }
+table { border: 1px solid var(--rule); }
+th.y { background: var(--hdr-yellow); font-size: 13.5px; }
+th.b { background: var(--hdr-blue); }
+th.p { background: var(--hdr-pink); }
+th.g { background: var(--hdr-green); }
+th.wrap { white-space: nowrap; }
+.tall thead { position: sticky; top: 0; z-index: 3; }
+.tall td:first-child { position: sticky; left: 0; z-index: 1; background: inherit; }
+tbody tr { background: var(--paper); }
+#tbl tbody tr { cursor: pointer; }
+tbody tr.five { background: var(--hdr-blue); }
+#tbl tbody tr:hover { background: var(--hdr-yellow); }
+td.c { text-align: center; } td.l { text-align: left; }
+.red { color: var(--num-red); } .blue { color: var(--num-blue); } .green { color: var(--num-green); }
+.neg { color: var(--num-red) !important; }
+tr.be td { font-weight: 700; }
+#tbl tbody tr.sel { background: #f3e3c0; box-shadow: inset 0 0 0 2px var(--brand); }
+.ysel { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: #fbf6ec; border: 1px solid #e3d3b5; }
+.ytitle { font-size: 15px; color: #4a3720; }
+.detail-btn { background: var(--brand); color: #fff; border: 0; border-radius: 999px; padding: 4px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+.detail-btn:hover { filter: brightness(1.1); }
+tr.be td:first-child::after { content: " 回本"; font-size: 11px; color: var(--brand); }
+tr:focus-visible { outline: 3px solid var(--brand); outline-offset: -3px; }
+.prod td { padding: 6px 8px; }
+.method td { padding: 6px 8px; text-align: left; }
+.notice { padding: 6px 10px; font-size: 13px; }
+.notice p { margin: 1px 0; padding-left: 1.2em; text-indent: -1.2em; }
+.notice .red { font-weight: 700; color: #ff0000; }
+.foot { font-size: 12.5px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+
+/* 試算設定（美編區） */
+.controls { display: grid; grid-template-columns: 3fr 2fr; gap: 10px; font-size: 13px; }
+.ctl.row { display: flex; align-items: center; gap: 12px; padding: 6px 12px; }
+.ctl.row label { font-weight: 700; color: #5a4326; white-space: nowrap; font-size: 13.5px; }
+.ctl.row input[type=range] { flex: 1; min-width: 100px; }
+.kwrap { flex: 1; min-width: 140px; position: relative; padding: 10px 0 20px; }
+.kwrap input[type=range] { display: block; position: relative; z-index: 2; margin: 0; }
+.kwrap .ticks i { position: absolute; top: 6px; width: 2px; height: 14px; border-radius: 2px; background: #b9a27c; left: calc(9px + (100% - 18px) * var(--v) / 100 - 1px); z-index: 1; transition: background .15s, transform .15s; }
+.kwrap .ticks i.on { background: var(--wave-yellow); transform: scaleY(1.25); }
+.kwrap .tlabels button { position: absolute; top: 24px; transform: translateX(-50%); left: calc(9px + (100% - 18px) * var(--v) / 100); border: 0; background: none; padding: 2px 4px; font: inherit; font-size: 11.5px; color: #8a7350; cursor: pointer; font-family: var(--font-num); }
+.kwrap .tlabels button.on { color: var(--brand); font-weight: 700; }
+@media (max-width: 700px) { .krow { flex-wrap: wrap; justify-content: space-between; } .krow .kwrap { order: 3; flex-basis: 100%; } .kwrap .tlabels button { font-size: 12.5px; } }
+@keyframes snap { 0% { transform: scale(1); } 50% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.pill.snap { animation: snap .18s ease-out; }
+.tiny { font-size: 10.5px; color: #9a8667; white-space: nowrap; }
+.ctl .t { font-size: 13.5px; }
+@media (max-width: 720px) { .controls { grid-template-columns: 1fr; } .tiny { display: none; } }
+.ctl { border-radius: 12px; padding: 8px 12px; background: linear-gradient(135deg, #fbf6ec 0%, #f3e8d4 100%); border: 1px solid #e3d3b5; display: grid; gap: 8px; }
+.ctl .t { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-weight: 700; color: #5a4326; }
+.pill { background: var(--brand); color: #fff; border-radius: 999px; padding: 0 10px; font-size: 14px; font-weight: 700; min-width: 54px; text-align: center; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--brand) var(--p, 100%), #e3d6bf var(--p, 100%)); outline: none; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--wave-yellow); box-shadow: 0 1px 5px rgba(0,0,0,.3); cursor: pointer; }
+input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 4px solid var(--wave-yellow); cursor: pointer; }
+input:focus-visible, button:focus-visible, .upload:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; }
+.ticks { display: flex; justify-content: space-between; font-size: 12px; color: #7a6548; }
+.rate { display: flex; align-items: center; gap: 8px; }
+.rate input { width: 72px; font: inherit; font-size: 15px; font-weight: 700; color: var(--brand); padding: 2px 8px; border: 1px solid #d6c29c; border-radius: 10px; background: #fff; }
+.chipbtn { border: 1px solid var(--brand); background: #fff; color: var(--brand); border-radius: 999px; padding: 4px 12px; font: inherit; cursor: pointer; }
+.chipbtn[aria-pressed="true"] { background: var(--brand); color: #fff; }
+.hint { font-size: 12.5px; color: #7a6548; }
+.sum td { text-align: center; padding: 5px 8px; border-bottom: 1px solid var(--rule); }
+.sum td b { font-size: 16px; }
+.warn { border: 1px solid #ff0000; color: #ff0000; padding: 8px 10px; }
+details { font-size: 13px; } details summary { cursor: pointer; font-weight: 700; }
+details p { margin: 3px 0; max-width: 90ch; }
+
+/* 明細抽屜 */
+.sheet { position: fixed; inset: 0; background: rgba(60, 45, 25, .4); display: none; align-items: flex-end; justify-content: center; z-index: 10; }
+.sheet.open { display: flex; }
+.panel { background: var(--paper); width: min(1100px, 100%); max-height: 92%; border-radius: 20px 20px 0 0; padding: 18px 16px 18px; display: grid; gap: 10px; grid-template-rows: auto auto 1fr auto auto; box-shadow: 0 -8px 30px rgba(0,0,0,.15); }
+.phead { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.phead .ttl { font-size: 18px; font-weight: 700; }
+.panel .scroll { overflow: auto; }
+.segs { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.seg { display: flex; gap: 6px; }
+@media (prefers-reduced-motion: no-preference) { .panel { animation: up .18s ease-out; } @keyframes up { from { transform: translateY(24px); } to { transform: none; } } }
+
+.narrow-only { display: none; }
+@media (max-width: 760px) {
+  .wide-only { display: none; }
+  .narrow-only { display: grid; gap: 8px; max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+}
+.yc { border: 1px solid #e3d3b5; border-radius: 12px; padding: 8px 10px; background: #fff; cursor: pointer; }
+.yc.five { background: #f2f8fc; }
+.yc.be { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
+.yc.sel { background: #f3e3c0; box-shadow: inset 0 0 0 2px var(--brand); }
+.yc-h { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.yc-h > b { font-size: 15px; color: #4a3720; }
+.yc-h > span { font-size: 12.5px; color: #8a7350; }
+.yc-h em { font-style: normal; font-size: 11.5px; color: #fff; background: var(--brand); border-radius: 99px; padding: 0 7px; }
+.yc-h .yc-p { margin-left: auto; color: #6b5537; }
+.yc-g { display: grid; grid-template-columns: 3.2em repeat(3, minmax(0, 1fr)); gap: 3px 6px; align-items: end; }
+.yc-l { font-size: 12px; font-weight: 700; color: #6b5537; align-self: center; }
+.yc-c { display: flex; flex-direction: column; text-align: right; min-width: 0; }
+.yc-c span { font-size: 10.5px; color: #9a8564; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yc-c b { font-size: 14px; font-weight: 500; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.yc-c b.neg { color: var(--num-red); }
+@media (min-width: 761px) { #tbl th, #tbl td { padding-left: 4px; padding-right: 4px; } #tbl th.wrap { font-size: 11.5px; } }
+#sum { width: 100%; table-layout: fixed; }
+#sum th { font-size: 13px; padding: 6px 4px; line-height: 1.35; }
+#sum th small, #sum td.lab small { font-size: 11px; color: #8a7350; font-weight: 400; }
+#sum td { padding: 7px 4px; }
+#sum td.lab { font-size: 13px; color: #5a4326; }
+#sum tr.berow td { background: #eef5fb; }
+#sum tr.berow td b { font-size: 18px; }
+.sumbox { margin-top: 6px; border-top: 1px dashed #e3d3b5; padding-top: 12px; display: grid; gap: 8px; }
+.sumh { font-size: 14px; font-weight: 700; color: #5a4326; }
+.sumh span { font-weight: 400; font-size: 12px; color: #9a8564; margin-left: 6px; }
+#sum { max-width: 560px; }
+#sum th { font-size: 11.5px !important; padding: 4px 3px !important; font-weight: 500; }
+#sum th small { display: block; font-size: 10px !important; }
+#sum td { padding: 4px 3px !important; font-size: 12.5px; }
+#sum td b { font-size: 13.5px !important; font-weight: 700; }
+#sum tr.berow td b { font-size: 14.5px !important; }
+#sum td.lab { font-size: 12px !important; }
+#sum td.lab small { display: inline !important; font-size: 10.5px !important; margin-left: 2px; }
+#sum td.lab br { display: none; }
+
+.sumbox table#sum.sum { border-collapse: separate; border-spacing: 0; border: 1px solid #eadcc2; border-radius: 12px; overflow: hidden; background: #fff; }
+.sumbox #sum th, .sumbox #sum td { border: 0 !important; border-bottom: 1px solid #f1e7d6 !important; background: transparent; }
+.sumbox #sum thead th { background: #faf5ea !important; color: #6b5537; font-size: 11.5px !important; padding: 6px 2px !important; }
+.sumbox #sum thead th.b { background: #eaf2fa !important; color: var(--num-blue); }
+.sumbox #sum th:first-child, .sumbox #sum td:first-child { width: 24%; }
+.sumbox #sum td { font-size: 13px !important; padding: 5px 2px !important; }
+.sumbox #sum td b { font-size: 13.5px !important; font-weight: 600 !important; }
+.sumbox #sum td:nth-child(2) { background: #f6faff !important; }
+.sumbox #sum tr.berow td { background: #fdf8ee !important; }
+.sumbox #sum tr.berow td:nth-child(2) { background: #eaf2fa !important; }
+.sumbox #sum tr.berow td b { font-size: 14px !important; }
+.sumbox #sum tbody tr:last-child td { border-bottom: 0 !important; }
+.sumbox #sum td.lab { font-size: 12px !important; color: #7a6548; font-weight: 500; }
+.notice.in-details { padding: 6px 0 10px; border-bottom: 1px dashed #e3d3b5; margin-bottom: 6px; }
+.sub-h { font-weight: 700; color: #5a4326; margin: 6px 0 2px; }
+.sumscroll { max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; border-radius: 12px; }
+.sumbox #sum { max-width: none; }
+.sumbox #sum thead th { position: sticky; top: 0; z-index: 2; }
+.sumbox #sum tbody tr.five td { background: #f2f8fc !important; }
+.sumbox #sum tbody tr.five td:nth-child(2) { background: #e6f0f9 !important; }
+.sumbox #sum tbody tr.berow2 td { font-weight: 700; }
+.sumbox #sum td.lab small { display: block !important; font-size: 10.5px !important; color: #9a8564; margin: 0; }
+.sumbox #sum tr.multrow td { background: #faf5ea !important; border-top: 1px solid #eadcc2 !important; }
+.bedot { display: block; font-style: normal; font-size: 10px; color: #fff; background: var(--brand); border-radius: 99px; width: fit-content; margin: 0 auto 1px; padding: 0 6px; line-height: 1.5; }
+.sumbox table#sum.sum { overflow: visible; border-radius: 0; border: 0; }
+.sumscroll { border: 1px solid #eadcc2; background: #fff; }
+body.empty main > section { display: none; }
+body.empty .hero { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; border-bottom: 0; }
+body.empty .hero-in { flex-direction: column; text-align: center; justify-content: center; gap: 28px; width: 100%; }
+body.empty .hero .sub { display: none; }
+body.empty .upload { font-size: 18px; padding: 16px 34px; }
+body.empty main { position: fixed; left: 0; right: 0; bottom: 24px; padding: 0 16px; }
+</style>
+</head>
+<body class="empty">
+<header class="hero">
+  <div class="hero-in">
+    <div>
+      <h1>還本型保單試算</h1>
+      <div class="sub" id="h-sub"></div>
+      <div class="src" id="src">請上傳南山還本型建議書 PDF</div>
+    </div>
+    <label class="upload" for="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>上傳建議書 PDF</label>
+    <input type="file" id="file" accept="application/pdf,.pdf">
+  </div>
+</header>
+
+<main class="page">
+  <div id="msg"></div>
+
+  <section class="card">
+    <div class="title">增值回饋分享金利益彙整表</div>
+    <div class="info" id="info"></div>
+    <div class="bar"><h2>購買險種摘要</h2><div class="r" id="paymode"></div></div>
+    <div class="scroll"><table class="grid prod" id="prod"></table></div>
+    <div class="bar"><b class="bp">增值回饋分享金給付方式(註a)</b><b id="autopay"></b></div>
+    <div class="scroll"><table class="grid method" id="method"></table></div>
+  </section>
+
+  <section class="card">
+    <h3 class="card-h">利益彙整試算結果</h3>
+    <div class="controls">
+      <div class="ctl row krow">
+        <label for="k">增值回饋分享金調整</label>
+        <div class="kwrap">
+          <input type="range" id="k" min="0" max="100" step="1" value="100">
+          <div class="ticks" aria-hidden="true"><i style="--v:25"></i><i style="--v:50"></i><i style="--v:75"></i></div>
+          <div class="tlabels"><button type="button" data-snap="0" style="--v:0">0%</button><button type="button" data-snap="25" style="--v:25">25%</button><button type="button" data-snap="50" style="--v:50">50%</button><button type="button" data-snap="75" style="--v:75">75%</button><button type="button" data-snap="100" style="--v:100">100%</button></div>
+        </div>
+        <span class="pill n" id="kval">100%</span>
+      </div>
+      <div class="ctl row">
+        <label for="rate">折現率</label>
+        <span class="rate"><input type="number" class="n" id="rate" step="0.05" min="0" max="20" value="1.75"><b>%</b><button class="chipbtn" id="rate-reset" type="button">回 1.75%</button></span>
+        <span class="tiny">預設同建議書成本分析</span>
+      </div>
+    </div>
+    <div class="scroll tall wide-only"><table id="tbl"></table></div>
+    <div id="cards" class="narrow-only"></div>
+    <div class="foot"><span>本試算表並非保險契約，如有疑義，應以保單所載為準。</span><span>點選任一年度，下方顯示該年度試算結果（含身故金與身故 XIRR）</span></div>
+    <div class="ysel">
+      <div class="bar"><b class="ytitle" id="ytitle"></b>
+        <div class="seg" role="group" aria-label="版本">
+          <button class="chipbtn" type="button" data-v="base">保證（C）</button>
+          <button class="chipbtn" type="button" data-v="mid">不含分享金（C+D）</button>
+          <button class="chipbtn" type="button" data-v="est">含分享金（A+C+D）</button>
+        </div>
+      </div>
+      <div class="scroll"><table class="sum" id="ysum"></table></div>
+    </div>
+    <div class="sumbox">
+      <div class="sumh">XIRR 試算摘要 <span>逐年年化報酬率・回本年度・回收倍數</span></div>
+      <div class="sumscroll"><table class="sum" id="sum"></table></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <details class="bp">
+    <summary>試算表注意事項與計算依據</summary>
+    <div class="notice in-details" id="notice"></div>
+    <p class="sub-h">計算依據（依保單條款）</p>
+    <p>■ 保費：每保單年度首日繳交，金額取建議書「累積保險費（折扣後）」逐年差額。</p>
+    <p>■ 生存還本保險金：每保單週年日給付（第十七條），即該保單年度末。</p>
+    <p>■ 終止契約：第十一條，解約金附表之年度末解約金已含當年度生存還本保險金，終止那一年不另加還本金。</p>
+    <p>■ 身故：第二十一條，取建議書「身故/完全失能給付金額（已擇高）」；當年度末身故不再領當年度還本金。</p>
+    <p>■ 增值回饋分享金：第二條第十二款、第十六條。年給付者於次一保單週年日給付；月給付（保險年齡 55 歲起）於當年度逐月給付，該年度末終止/身故金額不含已領之分享金。第六保單年度（含）以前購買增額繳清保險，非現金。</p>
+    <p>■ 調整比例只改變增值回饋分享金（A、B，以及合計欄中所含之 A 或 B）；累計增額繳清保險基本保額及 C、D、E、F、G、H 依建議書固定。</p>
+    <p>■「保證」XIRR 取利益分析表（僅基本保額：C、E、G）；「預估」XIRR 取上表合計欄。XIRR 以生效日起實際日期、一年 365 天計算（同 Excel XIRR）。PV factor ＝ 1 ÷（1＋折現率）^（距生效日天數 ÷ 365）。</p>
+    </details>
+  </section>
+</main>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="ptitle">
+  <div class="panel">
+    <div class="phead">
+      <div><div class="ttl" id="ptitle"></div><div class="info" id="psub" style="font-size:14px;justify-content:flex-start"></div></div>
+      <button class="chipbtn" id="close" type="button">關閉</button>
+    </div>
+    <div class="segs">
+      <div class="seg" role="group" aria-label="版本">
+        <button class="chipbtn" type="button" data-v="base">保證（C）</button>
+        <button class="chipbtn" type="button" data-v="mid">不含分享金（C+D）</button>
+        <button class="chipbtn" type="button" data-v="est">含分享金（A+C+D）</button>
+      </div>
+    </div>
+    <div class="scroll"><table id="dtbl"></table></div>
+    <div class="hint" id="dnote"></div>
+    <div class="scroll"><table class="sum" id="psum"></table></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+// ===== 還本型保險試算核心（瀏覽器與 Node 共用） =====
+(function (root) {
+  'use strict';
+
+  // ---- 1. 把 pdf.js 的文字項目組成「行」與「欄位」 ----
+  function itemsToLines(items) {
+    const its = items.filter(i => i.s && i.s.trim() !== '').sort((a, b) => b.y - a.y || a.x - b.x);
+    const lines = [];
+    for (const it of its) {
+      let ln = lines.find(l => Math.abs(l.y - it.y) <= 2.5);
+      if (!ln) { ln = { y: it.y, items: [] }; lines.push(ln); }
+      ln.items.push(it);
+    }
+    lines.sort((a, b) => b.y - a.y);
+    return lines.map(l => {
+      l.items.sort((a, b) => a.x - b.x);
+      const toks = []; let cur = null;
+      for (const it of l.items) {
+        const s = it.s.trim();
+        if (cur && it.x - cur.end < 1.5) { cur.s += s; cur.end = it.x + it.w; }
+        else { cur = { s, x: it.x, end: it.x + it.w }; toks.push(cur); }
+      }
+      return { text: toks.map(t => t.s).join(' '), toks: toks.map(t => t.s) };
+    });
+  }
+
+  const DASH = /^[─\-–—－]+$/;
+  function num(tok) {
+    if (DASH.test(tok)) return { v: 0, mark: '' };
+    const m = tok.match(/^(-?[\d,]+(?:\.\d+)?)([@#]?)$/);
+    if (!m) return null;
+    return { v: Number(m[1].replace(/,/g, '')), mark: m[2] };
+  }
+  function numRow(toks) {
+    const out = [];
+    for (const t of toks) { const n = num(t); if (!n) return null; out.push(n); }
+    return out;
+  }
+
+  // ---- 2. 解析建議書 ----
+  function parseProposal(pagesLines) {
+    const res = { main: {}, base: {}, meta: {}, warnings: [] };
+    const all = pagesLines.map(ls => ls.map(l => l.text).join('\n'));
+    const full = all.join('\n');
+
+    const g = (re) => { const m = full.match(re); return m ? m[1] : null; };
+    res.meta.product = g(/(南山人壽[^\s]*?保險（[^）]*）)/) || g(/(南山人壽\S+保險)/) || '';
+    res.meta.code = g(/\b(\d{0,2}[A-Z]{3,}\d*)\b/) || '';
+    res.meta.effective = g(/假設以【\s*(\d{2,3}\/\d{1,2}\/\d{1,2})\s*】為生效日/);
+    res.meta.declared = g(/宣告利率皆為\s*([\d.]+)%/) || g(/萬元\s+([\d.]+)%/);
+    res.meta.assumed = g(/預定利率為\s*([\d.]+)%/);
+    res.meta.age = g(/保險年齡[：:]\s*(\d+)/);
+    res.meta.sex = g(/性別[：:]\s*(\S)/);
+    res.meta.currency = g(/幣別\s*\/\s*單位[：:]\s*(\S+?)\s*\//) || '';
+    res.meta.sumAssured = g(/(\d+(?:\.\d+)?\s*萬元)/);
+    const tf = g(/折扣\s*1%\s*後保險費(?:合計)?\s*[:：]\s*([\d,]+)/);
+    res.meta.payYears = null;
+
+    // 建議書首頁表頭（第一張「增值回饋分享金利益彙整表」）
+    const firstMain = pagesLines.find((ls, i) => /增值回饋分享金利益彙整表/.test(all[i]) && !/各險種/.test(all[i]));
+    res.meta.notices = []; res.meta.divMethod = []; let lastLen = 0;
+    if (firstMain) {
+      firstMain.forEach((l, i) => {
+        let m;
+        if ((m = l.text.match(/被保險人[：:]\s*(\S+)/))) res.meta.insured = m[1];
+        if ((m = l.text.match(/職業代碼[：:]\s*(\S+)/))) res.meta.occ = m[1];
+        if ((m = l.text.match(/繳費別\s*[:：]\s*(\S+)/))) res.meta.payMode = m[1];
+        if (res.meta.code && l.text.includes(res.meta.code) && /保險/.test(l.text)) {
+          const nx = firstMain[i + 1] && firstMain[i + 1].toks;
+          if (nx && nx.length >= 4) { res.meta.payYearsText = nx[0]; res.meta.saText = nx[1]; res.meta.premBefore = nx[2]; res.meta.premAfter = nx[3]; }
+        }
+        if (/^增值回饋分享金給付方式/.test(l.text) && firstMain[i + 1]) res.meta.divMethod = firstMain[i + 1].toks.slice(0, 4);
+        if (/^[▓■]/.test(l.text)) {
+          const tx = l.text.replace(/^[▓■]\s*/, '');
+          // 換行接續的句子併回上一則
+          // 上一行寫滿（長度夠長）且未以句號結尾 → 視為同一則換行接續
+          if (res.meta.notices.length && lastLen > 50 && !/[。]$/.test(res.meta.notices[res.meta.notices.length - 1])) res.meta.notices[res.meta.notices.length - 1] += tx;
+          else res.meta.notices.push(tx);
+          lastLen = tx.length;
+        }
+      });
+    }
+    const age0 = Number(res.meta.age);
+    if (!age0 && age0 !== 0) throw new Error('讀不到投保年齡（保險年齡）。');
+    pagesLines.forEach((lines, pi) => {
+      const pageText = all[pi];
+      const isMain = /增值回饋分享金利益彙整表/.test(pageText) && !/各險種/.test(pageText);
+      const isBase = /利益分析表/.test(pageText) && !/合併險種/.test(pageText);
+      if (!isMain && !isBase) return;
+      for (const l of lines) {
+        const r = numRow(l.toks);
+        if (!r || r.length < 8) continue;
+        const yr = r[0].v, age = r[1].v;
+        if (!(yr >= 1 && yr <= 120 && age === yr + age0 - 1)) continue;
+        if (isMain && r.length === 15) {
+          res.main[yr] = {
+            year: yr, age, cumPrem: r[2].v,
+            div: r[3].v, divMark: r[3].mark, divAcc: r[4].v, puaFace: r[5].v,
+            survBase: r[6].v, survPua: r[7].v, survCum: r[8].v,
+            deathBase: r[9].v, deathPua: r[10].v, deathTotal: r[11].v,
+            surrBase: r[12].v, surrPua: r[13].v, surrTotal: r[14].v,
+          };
+        } else if (isBase && (r.length === 9 || r.length === 8)) {
+          // 年度 年齡 累積保費 壽險保障 保價金 年度末領回 累積領回 [減額繳清] 解約金
+          res.base[yr] = {
+            year: yr, age, cumPrem: r[2].v, death: r[3].v, reserve: r[4].v,
+            surv: r[5].v, survCum: r[6].v, rpu: r.length === 9 ? r[7].v : null, surr: r[r.length - 1].v,
+          };
+        }
+      }
+    });
+
+    const years = Object.keys(res.main).map(Number).sort((a, b) => a - b);
+    const byears = Object.keys(res.base).map(Number).sort((a, b) => a - b);
+    if (!years.length) throw new Error('找不到「增值回饋分享金利益彙整表」的逐年數字。請確認上傳的是南山人壽還本型建議書 PDF。');
+    if (!byears.length) {
+      // 建議書沒附「利益分析表」時：改用彙整表中「基本保額」對應之 C、E、G 欄（同為僅基本保額之數字）
+      let sc = 0;
+      for (const y of years) { const m = res.main[y]; sc += m.survBase;
+        res.base[y] = { year: y, age: m.age, cumPrem: m.cumPrem, death: m.deathBase, reserve: null, surv: m.survBase, survCum: sc, rpu: null, surr: m.surrBase, derived: true }; }
+      res.meta.baseDerived = true;
+    }
+    const last = years[years.length - 1];
+    for (let y = 1; y <= last; y++) {
+      if (!res.main[y]) throw new Error('增值回饋分享金利益彙整表缺少第 ' + y + ' 年，可能是 PDF 文字無法完整讀取。');
+      if (!res.base[y]) throw new Error('利益分析表缺少第 ' + y + ' 年。');
+    }
+    res.lastYear = last;
+    // 每年實繳保費 = 累積保費差額
+    let prev = 0, payYears = 0;
+    for (let y = 1; y <= last; y++) {
+      const m = res.main[y];
+      m.prem = Math.round(m.cumPrem - prev); prev = m.cumPrem;
+      if (m.prem > 0) payYears = y;
+    }
+    let prevB = 0;
+    for (let y = 1; y <= last; y++) { const b = res.base[y]; b.prem = Math.round(b.cumPrem - prevB); prevB = b.cumPrem; }
+    res.meta.payYears = payYears;
+    res.meta.annualPrem = res.main[1].prem;
+    res.meta.autoPayPrem = tf ? Number(tf.replace(/,/g, '')) : null;
+    validate(res);
+    return res;
+  }
+
+  // ---- 3. 交叉檢查：表內合計 = 各欄相加 ----
+  function validate(res) {
+    for (let y = 1; y <= res.lastYear; y++) {
+      const m = res.main[y], b = res.base[y];
+      // 合計中所含的分享金部分（當年度分享金或儲存生息累計）
+      m.divInSurr = m.surrTotal - m.surrBase - m.surrPua;
+      m.divInDeath = m.deathTotal - m.deathBase - m.deathPua;
+      const okSurr = m.divInSurr === 0 || m.divInSurr === m.div || m.divInSurr === m.divAcc;
+      const okDeath = m.divInDeath === 0 || m.divInDeath === m.div || m.divInDeath === m.divAcc;
+      if (!okSurr || !okDeath) res.warnings.push('第 ' + y + ' 年合計與各欄相加不一致（解約差 ' + m.divInSurr + '，身故差 ' + m.divInDeath + '）。');
+      if (b.surr !== m.surrBase) res.warnings.push('第 ' + y + ' 年利益分析表解約金 ' + b.surr + ' 與彙整表 ' + m.surrBase + ' 不同。');
+      if (b.surv !== m.survBase && y < res.lastYear) res.warnings.push('第 ' + y + ' 年利益分析表年度末領回 ' + b.surv + ' 與彙整表 ' + m.survBase + ' 不同。');
+      // 分享金給付型態
+      if (m.divMark === '#') m.divType = 'offset';           // 抵繳保費
+      else if (m.divMark === '@') m.divType = m.divInSurr === 0 && m.div > 0 ? 'cashMonthly' : 'cashAnnual';
+      else if (m.divAcc > 0) m.divType = 'accumulate';       // 儲存生息
+      else m.divType = 'pua';                                // 購買增額繳清
+    }
+  }
+
+  // ---- 4. 日期工具 ----
+  function rocToDate(s) {
+    if (!s) return null;
+    const [y, mo, d] = s.split('/').map(Number);
+    return new Date(Date.UTC(y + 1911, mo - 1, d));
+  }
+  function addMonths(d, n) {
+    const y = d.getUTCFullYear(), m = d.getUTCMonth() + n, day = d.getUTCDate();
+    const t = new Date(Date.UTC(y, m, 1));
+    const dim = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), Math.min(day, dim))); // 無相當日→該月末日
+  }
+  const DAY = 86400000;
+
+  // ---- 5. 依條款建立現金流 ----
+  // mode: 'base'（只含基本保額，利益分析表，保證數字）或 'est'（含增額繳清與分享金 × k）
+  // exit: 'surr'（第 n 年末解約）或 'death'（第 n 年末身故）
+  function cashflows(res, n, mode, exit, k, start) {
+    const flows = [];
+    const at = (months) => addMonths(start, months);
+    let curY = 0;
+    const push = (months, amt, label, kind) => { if (amt) flows.push({ date: at(months), months, amt, label, kind, year: curY }); };
+    for (let y = 1; y <= n; y++) {
+      curY = y;
+      const m = res.main[y], b = res.base[y];
+      // 保費：每保單年度首日（年繳）
+      let prem = mode === 'base' ? b.prem : m.prem;
+      // 抵繳：前一年度分享金於本年度抵繳保費，累積保險費已扣除；依縮放後分享金還原
+      const pm = res.main[y - 1];
+      if (mode === 'est' && pm && pm.divType === 'offset') prem = m.prem + pm.div - k * pm.div;
+      push((y - 1) * 12, -prem, '第' + y + '年保費', 'prem');
+      // 月給付分享金：當年度逐月給付（第十六條、第二條十二款），解約/身故合計已不含
+      if (mode === 'est' && m.divType === 'cashMonthly') {
+        for (let j = 1; j <= 12; j++) push((y - 1) * 12 + j, k * m.div / 12, '第' + y + '年分享金(月)', 'div');
+      }
+      const end = y * 12;
+      if (y < n) {
+        // 年度末仍有效：生存還本保險金於保單週年日給付（第十七條）
+        const surv = mode === 'base' ? b.surv : m.survBase + m.survPua;
+        push(end, surv, '第' + y + '年生存還本金', 'surv');
+        if (mode === 'est' && m.divType === 'cashAnnual') push(end, k * m.div, '第' + y + '年分享金', 'div');
+      } else {
+        // 第 n 年末退出
+        if (exit === 'surr') {
+          // 第十一條：解約金附表之年度末解約金已含當年度生存還本保險金，不另計
+          const v = mode === 'base' ? b.surr : m.surrBase + m.surrPua + k * m.divInSurr;
+          push(end, v, y === res.lastYear ? '祝壽保險金(滿期)' : '第' + y + '年末解約金', 'exit');
+        } else {
+          const v = mode === 'base' ? b.death : m.deathBase + m.deathPua + k * m.divInDeath;
+          push(end, v, '第' + y + '年末身故保險金', 'exit');
+        }
+      }
+    }
+    return flows;
+  }
+
+  // ---- 6. XIRR（實際天數 / 365） ----
+  function npv(flows, r, d0) {
+    let s = 0;
+    for (const f of flows) s += f.amt / Math.pow(1 + r, (f.date - d0) / DAY / 365);
+    return s;
+  }
+  function xirr(flows) {
+    if (!flows.length) return null;
+    const pos = flows.some(f => f.amt > 0), neg = flows.some(f => f.amt < 0);
+    if (!pos || !neg) return null;
+    const d0 = flows[0].date, N = flows.length;
+    const T = new Float64Array(N), C = new Float64Array(N);
+    for (let i = 0; i < N; i++) { T[i] = (flows[i].date - d0) / DAY / 365; C[i] = flows[i].amt; }
+    const f = (r) => { const L = Math.log1p(r); let s = 0; for (let i = 0; i < N; i++) s += C[i] * Math.exp(-T[i] * L); return s; };
+    // Newton（有導數，快）；收斂即回傳，否則改用原本的二分法
+    let r = 0.03;
+    for (let it = 0; it < 50; it++) {
+      const L = Math.log1p(r); let v = 0, dv = 0;
+      for (let i = 0; i < N; i++) { const e = C[i] * Math.exp(-T[i] * L); v += e; dv -= T[i] * e / (1 + r); }
+      if (!isFinite(v) || !isFinite(dv) || dv === 0) break;
+      const nr = r - v / dv;
+      if (!(nr > -0.9999) || nr > 10) break;
+      if (Math.abs(nr - r) < 1e-12) return nr;
+      r = nr;
+    }
+    let lo = -0.9999, hi = 1, flo = f(lo), fhi = f(hi);
+    if (flo * fhi > 0) return null;
+    for (let i = 0; i < 200; i++) {
+      const mid = (lo + hi) / 2, fm = f(mid);
+      if (Math.abs(fm) < 1e-9) return mid;
+      if (flo * fm < 0) { hi = mid; fhi = fm; } else { lo = mid; flo = fm; }
+    }
+    return (lo + hi) / 2;
+  }
+
+  // ---- 7. 每年摘要 ----
+  function analyze(res, opts) {
+    const k = opts.k, r = opts.rate;
+    const start = rocToDate(res.meta.effective) || new Date(Date.UTC(2026, 0, 1));
+    const rows = [];
+    let cumPrem = 0, cumRecvBase = 0, cumRecvEst = 0;
+    for (let n = 1; n <= res.lastYear; n++) {
+      const m = res.main[n], b = res.base[n];
+      const fB = cashflows(res, n, 'base', 'surr', k, start);
+      const fE = cashflows(res, n, 'est', 'surr', k, start);
+      const fBD = cashflows(res, n, 'base', 'death', k, start);
+      const fED = cashflows(res, n, 'est', 'death', k, start);
+      const sum = (fs, kind) => fs.filter(f => kind.includes(f.kind)).reduce((a, f) => a + f.amt, 0);
+      const premPaid = -sum(fE, ['prem']);
+      const premPaidB = -sum(fB, ['prem']);
+      const recvE = sum(fE, ['surv', 'div']), recvB = sum(fB, ['surv', 'div']);
+      const exitE = sum(fE, ['exit']), exitB = sum(fB, ['exit']);
+      const divYear = m.divType === 'pua' ? 0 : k * m.div;
+      rows.push({
+        n, age: m.age, prem: m.prem, cumPrem: m.cumPrem,
+        survBase: b.surv, survEst: m.survBase + m.survPua,
+        div: m.div, divK: k * m.div, divType: m.divType, divMark: m.divMark, divAccK: k * m.divAcc,
+        puaFace: m.puaFace, survBaseM: m.survBase, survPua: m.survPua, survCum: m.survCum,
+        deathBaseM: m.deathBase, deathPua: m.deathPua, surrBaseM: m.surrBase, surrPua: m.surrPua,
+        surrBase: b.surr, surrEst: m.surrBase + m.surrPua + k * m.divInSurr,
+        deathBase: b.death, deathEst: m.deathBase + m.deathPua + k * m.divInDeath,
+        // 若第 n 年末解約：已領（不含第 n 年，因已含在解約金內）+ 解約金
+        recvBeforeB: recvB, recvBeforeE: recvE,
+        multB: (recvB + exitB) / premPaidB, multE: (recvE + exitE) / premPaid,
+        xirrB: xirr(fB), xirrE: xirr(fE), xirrBD: xirr(fBD), xirrED: xirr(fED),
+        npvB: npv(fB, r, start), npvE: npv(fE, r, start),
+        isMaturity: n === res.lastYear,
+      });
+    }
+    const be = (key) => { const f = rows.find(x => x[key] >= 1 - 1e-12); return f ? f.n : null; };
+    return { rows, start, breakevenB: be('multB'), breakevenE: be('multE') };
+  }
+
+  function detail(res, n, opts, which) {
+    const start = rocToDate(res.meta.effective) || new Date(Date.UTC(2026, 0, 1));
+    const mode = which.startsWith('base') ? 'base' : 'est';
+    const exit = which.endsWith('death') ? 'death' : 'surr';
+    const flows = cashflows(res, n, mode, exit, opts.k, start);
+    let cum = 0, pvIn = 0, pvOut = 0;
+    const rows = flows.map(f => {
+      const t = (f.date - start) / DAY / 365;
+      const fac = 1 / Math.pow(1 + opts.rate, t);
+      const pv = f.amt * fac; cum += pv;
+      if (pv > 0) pvIn += pv; else pvOut -= pv;
+      return { ...f, t, fac, pv, cum };
+    });
+    return { rows, npv: cum, pvIn, pvOut, ratio: pvOut ? pvIn / pvOut : null, xirr: xirr(flows) };
+  }
+
+  const api = { itemsToLines, parseProposal, analyze, detail, cashflows, xirr, npv, rocToDate };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.InsCalc = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+const EXAMPLE = {"main":{"1":{"year":1,"age":25,"cumPrem":4560,"div":72,"divMark":"","divAcc":0,"puaFace":0,"survBase":0,"survPua":0,"survCum":0,"deathBase":6358,"deathPua":0,"deathTotal":6430,"surrBase":2510,"surrPua":0,"surrTotal":2582,"prem":4560,"divInSurr":72,"divInDeath":72,"divType":"pua"},"2":{"year":2,"age":26,"cumPrem":9120,"div":169,"divMark":"","divAcc":0,"puaFace":39,"survBase":0,"survPua":0,"survCum":0,"deathBase":14604,"deathPua":143,"deathTotal":14916,"surrBase":5842,"surrPua":75,"surrTotal":6086,"prem":4560,"divInSurr":169,"divInDeath":169,"divType":"pua"},"3":{"year":3,"age":27,"cumPrem":13680,"div":257,"divMark":"","divAcc":0,"puaFace":127,"survBase":0,"survPua":0,"survCum":0,"deathBase":23051,"deathPua":474,"deathTotal":23782,"surrBase":9342,"surrPua":249,"surrTotal":9848,"prem":4560,"divInSurr":257,"divInDeath":257,"divType":"pua"},"4":{"year":4,"age":28,"cumPrem":18240,"div":342,"divMark":"","divAcc":0,"puaFace":258,"survBase":0,"survPua":0,"survCum":0,"deathBase":31704,"deathPua":985,"deathTotal":33031,"surrBase":13016,"surrPua":518,"surrTotal":13876,"prem":4560,"divInSurr":342,"divInDeath":342,"divType":"pua"},"5":{"year":5,"age":29,"cumPrem":22800,"div":440,"divMark":"","divAcc":0,"puaFace":428,"survBase":0,"survPua":0,"survCum":0,"deathBase":40569,"deathPua":1674,"deathTotal":42683,"surrBase":16870,"surrPua":881,"surrTotal":18191,"prem":4560,"divInSurr":440,"divInDeath":440,"divType":"pua"},"6":{"year":6,"age":30,"cumPrem":27360,"div":550,"divMark":"@","divAcc":0,"puaFace":642,"survBase":560,"survPua":18,"survCum":578,"deathBase":49647,"deathPua":2571,"deathTotal":52768,"surrBase":20904,"surrPua":1353,"surrTotal":22807,"prem":4560,"divInSurr":550,"divInDeath":550,"divType":"cashAnnual"},"7":{"year":7,"age":31,"cumPrem":31920,"div":635,"divMark":"@","divAcc":0,"puaFace":642,"survBase":670,"survPua":22,"survCum":1270,"deathBase":48730,"deathPua":2189,"deathTotal":51554,"surrBase":25888,"surrPua":1368,"surrTotal":27891,"prem":4560,"divInSurr":635,"divInDeath":635,"divType":"cashAnnual"},"8":{"year":8,"age":32,"cumPrem":36480,"div":721,"divMark":"@","divAcc":0,"puaFace":642,"survBase":780,"survPua":25,"survCum":2075,"deathBase":55642,"deathPua":2208,"deathTotal":58571,"surrBase":31300,"surrPua":1380,"surrTotal":33401,"prem":4560,"divInSurr":721,"divInDeath":721,"divType":"cashAnnual"},"9":{"year":9,"age":33,"cumPrem":41040,"div":795,"divMark":"@","divAcc":0,"puaFace":642,"survBase":890,"survPua":29,"survCum":2994,"deathBase":62538,"deathPua":2221,"deathTotal":65554,"surrBase":37132,"surrPua":1388,"surrTotal":39315,"prem":4560,"divInSurr":795,"divInDeath":795,"divType":"cashAnnual"},"10":{"year":10,"age":34,"cumPrem":45600,"div":881,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":4026,"deathBase":69418,"deathPua":2229,"deathTotal":72528,"surrBase":43386,"surrPua":1393,"surrTotal":45660,"prem":4560,"divInSurr":881,"divInDeath":881,"divType":"cashAnnual"},"11":{"year":11,"age":35,"cumPrem":45600,"div":881,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":5058,"deathBase":69476,"deathPua":2231,"deathTotal":72588,"surrBase":43422,"surrPua":1394,"surrTotal":45697,"prem":0,"divInSurr":881,"divInDeath":881,"divType":"cashAnnual"},"12":{"year":12,"age":36,"cumPrem":45600,"div":881,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":6090,"deathBase":69527,"deathPua":2232,"deathTotal":72640,"surrBase":43454,"surrPua":1395,"surrTotal":45730,"prem":0,"divInSurr":881,"divInDeath":881,"divType":"cashAnnual"},"13":{"year":13,"age":37,"cumPrem":45600,"div":881,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":7122,"deathBase":69575,"deathPua":2234,"deathTotal":72690,"surrBase":43484,"surrPua":1396,"surrTotal":45761,"prem":0,"divInSurr":881,"divInDeath":881,"divType":"cashAnnual"},"14":{"year":14,"age":38,"cumPrem":45600,"div":881,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":8154,"deathBase":69623,"deathPua":2236,"deathTotal":72740,"surrBase":43514,"surrPua":1397,"surrTotal":45792,"prem":0,"divInSurr":881,"divInDeath":881,"divType":"cashAnnual"},"15":{"year":15,"age":39,"cumPrem":45600,"div":881,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":9186,"deathBase":69664,"deathPua":2237,"deathTotal":72782,"surrBase":43540,"surrPua":1398,"surrTotal":45819,"prem":0,"divInSurr":881,"divInDeath":881,"divType":"cashAnnual"},"16":{"year":16,"age":40,"cumPrem":45600,"div":881,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":10218,"deathBase":69703,"deathPua":2237,"deathTotal":72821,"surrBase":43564,"surrPua":1398,"surrTotal":45843,"prem":0,"divInSurr":881,"divInDeath":881,"divType":"cashAnnual"},"17":{"year":17,"age":41,"cumPrem":45600,"div":894,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":11250,"deathBase":61040,"deathPua":1960,"deathTotal":63894,"surrBase":43600,"surrPua":1400,"surrTotal":45894,"prem":0,"divInSurr":894,"divInDeath":894,"divType":"cashAnnual"},"18":{"year":18,"age":42,"cumPrem":45600,"div":894,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":12282,"deathBase":61085,"deathPua":1962,"deathTotal":63941,"surrBase":43632,"surrPua":1401,"surrTotal":45927,"prem":0,"divInSurr":894,"divInDeath":894,"divType":"cashAnnual"},"19":{"year":19,"age":43,"cumPrem":45600,"div":894,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":13314,"deathBase":61130,"deathPua":1963,"deathTotal":63987,"surrBase":43664,"surrPua":1402,"surrTotal":45960,"prem":0,"divInSurr":894,"divInDeath":894,"divType":"cashAnnual"},"20":{"year":20,"age":44,"cumPrem":45600,"div":894,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":14346,"deathBase":61169,"deathPua":1965,"deathTotal":64028,"surrBase":43692,"surrPua":1403,"surrTotal":45989,"prem":0,"divInSurr":894,"divInDeath":894,"divType":"cashAnnual"},"21":{"year":21,"age":45,"cumPrem":45600,"div":894,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":15378,"deathBase":61206,"deathPua":1965,"deathTotal":64065,"surrBase":43718,"surrPua":1403,"surrTotal":46015,"prem":0,"divInSurr":894,"divInDeath":894,"divType":"cashAnnual"},"22":{"year":22,"age":46,"cumPrem":45600,"div":894,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":16410,"deathBase":61236,"deathPua":1966,"deathTotal":64096,"surrBase":43740,"surrPua":1404,"surrTotal":46038,"prem":0,"divInSurr":894,"divInDeath":894,"divType":"cashAnnual"},"23":{"year":23,"age":47,"cumPrem":45600,"div":894,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":17442,"deathBase":61264,"deathPua":1967,"deathTotal":64125,"surrBase":43760,"surrPua":1405,"surrTotal":46059,"prem":0,"divInSurr":894,"divInDeath":894,"divType":"cashAnnual"},"24":{"year":24,"age":48,"cumPrem":45600,"div":894,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":18474,"deathBase":61287,"deathPua":1967,"deathTotal":64148,"surrBase":43776,"surrPua":1405,"surrTotal":46075,"prem":0,"divInSurr":894,"divInDeath":894,"divType":"cashAnnual"},"25":{"year":25,"age":49,"cumPrem":45600,"div":894,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":19506,"deathBase":61304,"deathPua":1969,"deathTotal":64167,"surrBase":43788,"surrPua":1406,"surrTotal":46088,"prem":0,"divInSurr":894,"divInDeath":894,"divType":"cashAnnual"},"26":{"year":26,"age":50,"cumPrem":45600,"div":894,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":20538,"deathBase":61315,"deathPua":1969,"deathTotal":64178,"surrBase":43796,"surrPua":1406,"surrTotal":46096,"prem":0,"divInSurr":894,"divInDeath":894,"divType":"cashAnnual"},"27":{"year":27,"age":51,"cumPrem":45600,"div":894,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":21570,"deathBase":52601,"deathPua":1689,"deathTotal":55184,"surrBase":43834,"surrPua":1407,"surrTotal":46135,"prem":0,"divInSurr":894,"divInDeath":894,"divType":"cashAnnual"},"28":{"year":28,"age":52,"cumPrem":45600,"div":894,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":22602,"deathBase":52644,"deathPua":1690,"deathTotal":55228,"surrBase":43870,"surrPua":1408,"surrTotal":46172,"prem":0,"divInSurr":894,"divInDeath":894,"divType":"cashAnnual"},"29":{"year":29,"age":53,"cumPrem":45600,"div":894,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":23634,"deathBase":52685,"deathPua":1691,"deathTotal":55270,"surrBase":43904,"surrPua":1409,"surrTotal":46207,"prem":0,"divInSurr":894,"divInDeath":894,"divType":"cashAnnual"},"30":{"year":30,"age":54,"cumPrem":45600,"div":894,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":24666,"deathBase":52724,"deathPua":1692,"deathTotal":55310,"surrBase":43936,"surrPua":1410,"surrTotal":46240,"prem":0,"divInSurr":894,"divInDeath":894,"divType":"cashAnnual"},"31":{"year":31,"age":55,"cumPrem":45600,"div":876,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":25698,"deathBase":52757,"deathPua":1694,"deathTotal":54451,"surrBase":43964,"surrPua":1411,"surrTotal":45375,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"32":{"year":32,"age":56,"cumPrem":45600,"div":876,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":26730,"deathBase":52788,"deathPua":1695,"deathTotal":54483,"surrBase":43990,"surrPua":1412,"surrTotal":45402,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"33":{"year":33,"age":57,"cumPrem":45600,"div":876,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":27762,"deathBase":52817,"deathPua":1696,"deathTotal":54513,"surrBase":44014,"surrPua":1413,"surrTotal":45427,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"34":{"year":34,"age":58,"cumPrem":45600,"div":876,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":28794,"deathBase":52841,"deathPua":1696,"deathTotal":54537,"surrBase":44034,"surrPua":1413,"surrTotal":45447,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"35":{"year":35,"age":59,"cumPrem":45600,"div":876,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":29826,"deathBase":52863,"deathPua":1697,"deathTotal":54560,"surrBase":44052,"surrPua":1414,"surrTotal":45466,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"36":{"year":36,"age":60,"cumPrem":45600,"div":876,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":30858,"deathBase":52875,"deathPua":1697,"deathTotal":54572,"surrBase":44062,"surrPua":1414,"surrTotal":45476,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"37":{"year":37,"age":61,"cumPrem":45600,"div":876,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":31890,"deathBase":48513,"deathPua":1558,"deathTotal":50071,"surrBase":44102,"surrPua":1416,"surrTotal":45518,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"38":{"year":38,"age":62,"cumPrem":45600,"div":876,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":32922,"deathBase":48557,"deathPua":1559,"deathTotal":50116,"surrBase":44142,"surrPua":1417,"surrTotal":45559,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"39":{"year":39,"age":63,"cumPrem":45600,"div":876,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":33954,"deathBase":48596,"deathPua":1560,"deathTotal":50156,"surrBase":44178,"surrPua":1418,"surrTotal":45596,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"40":{"year":40,"age":64,"cumPrem":45600,"div":888,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":34986,"deathBase":48636,"deathPua":1561,"deathTotal":50197,"surrBase":44214,"surrPua":1419,"surrTotal":45633,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"41":{"year":41,"age":65,"cumPrem":45600,"div":888,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":36018,"deathBase":48669,"deathPua":1562,"deathTotal":50231,"surrBase":44244,"surrPua":1420,"surrTotal":45664,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"42":{"year":42,"age":66,"cumPrem":45600,"div":888,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":37050,"deathBase":48697,"deathPua":1564,"deathTotal":50261,"surrBase":44270,"surrPua":1421,"surrTotal":45691,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"43":{"year":43,"age":67,"cumPrem":45600,"div":888,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":38082,"deathBase":48722,"deathPua":1565,"deathTotal":50287,"surrBase":44292,"surrPua":1422,"surrTotal":45714,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"44":{"year":44,"age":68,"cumPrem":45600,"div":888,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":39114,"deathBase":48741,"deathPua":1565,"deathTotal":50306,"surrBase":44310,"surrPua":1422,"surrTotal":45732,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"45":{"year":45,"age":69,"cumPrem":45600,"div":888,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":40146,"deathBase":48752,"deathPua":1566,"deathTotal":50318,"surrBase":44320,"surrPua":1423,"surrTotal":45743,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"46":{"year":46,"age":70,"cumPrem":45600,"div":888,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":41178,"deathBase":48752,"deathPua":1566,"deathTotal":50318,"surrBase":44320,"surrPua":1423,"surrTotal":45743,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"47":{"year":47,"age":71,"cumPrem":45600,"div":888,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":42210,"deathBase":45274,"deathPua":1454,"deathTotal":46728,"surrBase":44386,"surrPua":1425,"surrTotal":45811,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"48":{"year":48,"age":72,"cumPrem":45600,"div":888,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":43242,"deathBase":45339,"deathPua":1456,"deathTotal":46795,"surrBase":44450,"surrPua":1427,"surrTotal":45877,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"49":{"year":49,"age":73,"cumPrem":45600,"div":888,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":44274,"deathBase":45405,"deathPua":1458,"deathTotal":46863,"surrBase":44514,"surrPua":1429,"surrTotal":45943,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"50":{"year":50,"age":74,"cumPrem":45600,"div":888,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":45306,"deathBase":45470,"deathPua":1460,"deathTotal":46930,"surrBase":44578,"surrPua":1431,"surrTotal":46009,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"51":{"year":51,"age":75,"cumPrem":45600,"div":888,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":46338,"deathBase":45535,"deathPua":1462,"deathTotal":46997,"surrBase":44642,"surrPua":1433,"surrTotal":46075,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"52":{"year":52,"age":76,"cumPrem":45600,"div":888,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":47370,"deathBase":45599,"deathPua":1464,"deathTotal":47063,"surrBase":44704,"surrPua":1435,"surrTotal":46139,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"53":{"year":53,"age":77,"cumPrem":45600,"div":888,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":48402,"deathBase":45662,"deathPua":1466,"deathTotal":47128,"surrBase":44766,"surrPua":1437,"surrTotal":46203,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"54":{"year":54,"age":78,"cumPrem":45600,"div":888,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":49434,"deathBase":45723,"deathPua":1468,"deathTotal":47191,"surrBase":44826,"surrPua":1439,"surrTotal":46265,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"55":{"year":55,"age":79,"cumPrem":45600,"div":900,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":50466,"deathBase":45780,"deathPua":1470,"deathTotal":47250,"surrBase":44882,"surrPua":1441,"surrTotal":46323,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"56":{"year":56,"age":80,"cumPrem":45600,"div":900,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":51498,"deathBase":45837,"deathPua":1472,"deathTotal":47309,"surrBase":44938,"surrPua":1443,"surrTotal":46381,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"57":{"year":57,"age":81,"cumPrem":45600,"div":900,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":52530,"deathBase":45890,"deathPua":1473,"deathTotal":47363,"surrBase":44990,"surrPua":1444,"surrTotal":46434,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"58":{"year":58,"age":82,"cumPrem":45600,"div":900,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":53562,"deathBase":45941,"deathPua":1475,"deathTotal":47416,"surrBase":45040,"surrPua":1446,"surrTotal":46486,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"59":{"year":59,"age":83,"cumPrem":45600,"div":900,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":54594,"deathBase":45988,"deathPua":1476,"deathTotal":47464,"surrBase":45086,"surrPua":1447,"surrTotal":46533,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"60":{"year":60,"age":84,"cumPrem":45600,"div":900,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":55626,"deathBase":46031,"deathPua":1478,"deathTotal":47509,"surrBase":45128,"surrPua":1449,"surrTotal":46577,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"61":{"year":61,"age":85,"cumPrem":45600,"div":900,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":56658,"deathBase":46070,"deathPua":1479,"deathTotal":47549,"surrBase":45166,"surrPua":1450,"surrTotal":46616,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"62":{"year":62,"age":86,"cumPrem":45600,"div":900,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":57690,"deathBase":46102,"deathPua":1481,"deathTotal":47583,"surrBase":45198,"surrPua":1451,"surrTotal":46649,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"63":{"year":63,"age":87,"cumPrem":45600,"div":900,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":58722,"deathBase":46129,"deathPua":1482,"deathTotal":47611,"surrBase":45224,"surrPua":1452,"surrTotal":46676,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"64":{"year":64,"age":88,"cumPrem":45600,"div":900,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":59754,"deathBase":46147,"deathPua":1482,"deathTotal":47629,"surrBase":45242,"surrPua":1452,"surrTotal":46694,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"65":{"year":65,"age":89,"cumPrem":45600,"div":900,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":60786,"deathBase":46158,"deathPua":1483,"deathTotal":47641,"surrBase":45252,"surrPua":1453,"surrTotal":46705,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"66":{"year":66,"age":90,"cumPrem":45600,"div":900,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":61818,"deathBase":46160,"deathPua":1483,"deathTotal":47643,"surrBase":45254,"surrPua":1453,"surrTotal":46707,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"67":{"year":67,"age":91,"cumPrem":45600,"div":900,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":62850,"deathBase":45360,"deathPua":1456,"deathTotal":46816,"surrBase":45360,"surrPua":1456,"surrTotal":46816,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"68":{"year":68,"age":92,"cumPrem":45600,"div":900,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":63882,"deathBase":45468,"deathPua":1460,"deathTotal":46928,"surrBase":45468,"surrPua":1460,"surrTotal":46928,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"69":{"year":69,"age":93,"cumPrem":45600,"div":912,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":64914,"deathBase":45580,"deathPua":1463,"deathTotal":47043,"surrBase":45580,"surrPua":1463,"surrTotal":47043,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"70":{"year":70,"age":94,"cumPrem":45600,"div":912,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":65946,"deathBase":45694,"deathPua":1467,"deathTotal":47161,"surrBase":45694,"surrPua":1467,"surrTotal":47161,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"71":{"year":71,"age":95,"cumPrem":45600,"div":912,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":66978,"deathBase":45810,"deathPua":1471,"deathTotal":47281,"surrBase":45810,"surrPua":1471,"surrTotal":47281,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"72":{"year":72,"age":96,"cumPrem":45600,"div":912,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":68010,"deathBase":45930,"deathPua":1474,"deathTotal":47404,"surrBase":45930,"surrPua":1474,"surrTotal":47404,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"73":{"year":73,"age":97,"cumPrem":45600,"div":912,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":69042,"deathBase":46052,"deathPua":1478,"deathTotal":47530,"surrBase":46052,"surrPua":1478,"surrTotal":47530,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"74":{"year":74,"age":98,"cumPrem":45600,"div":924,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":70074,"deathBase":46178,"deathPua":1482,"deathTotal":47660,"surrBase":46178,"surrPua":1482,"surrTotal":47660,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"75":{"year":75,"age":99,"cumPrem":45600,"div":924,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":71106,"deathBase":46306,"deathPua":1486,"deathTotal":47792,"surrBase":46306,"surrPua":1486,"surrTotal":47792,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"76":{"year":76,"age":100,"cumPrem":45600,"div":924,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":72138,"deathBase":46438,"deathPua":1491,"deathTotal":47929,"surrBase":46438,"surrPua":1491,"surrTotal":47929,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"77":{"year":77,"age":101,"cumPrem":45600,"div":924,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":73170,"deathBase":46574,"deathPua":1495,"deathTotal":48069,"surrBase":46574,"surrPua":1495,"surrTotal":48069,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"78":{"year":78,"age":102,"cumPrem":45600,"div":924,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":74202,"deathBase":46712,"deathPua":1499,"deathTotal":48211,"surrBase":46712,"surrPua":1499,"surrTotal":48211,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"79":{"year":79,"age":103,"cumPrem":45600,"div":936,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":75234,"deathBase":46852,"deathPua":1504,"deathTotal":48356,"surrBase":46852,"surrPua":1504,"surrTotal":48356,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"80":{"year":80,"age":104,"cumPrem":45600,"div":936,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":76266,"deathBase":46998,"deathPua":1509,"deathTotal":48507,"surrBase":46998,"surrPua":1509,"surrTotal":48507,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"81":{"year":81,"age":105,"cumPrem":45600,"div":936,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":77298,"deathBase":47146,"deathPua":1513,"deathTotal":48659,"surrBase":47146,"surrPua":1513,"surrTotal":48659,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"82":{"year":82,"age":106,"cumPrem":45600,"div":936,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":78330,"deathBase":47298,"deathPua":1518,"deathTotal":48816,"surrBase":47298,"surrPua":1518,"surrTotal":48816,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"83":{"year":83,"age":107,"cumPrem":45600,"div":948,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":79362,"deathBase":47452,"deathPua":1523,"deathTotal":48975,"surrBase":47452,"surrPua":1523,"surrTotal":48975,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"84":{"year":84,"age":108,"cumPrem":45600,"div":948,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":80394,"deathBase":47612,"deathPua":1528,"deathTotal":49140,"surrBase":47612,"surrPua":1528,"surrTotal":49140,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"85":{"year":85,"age":109,"cumPrem":45600,"div":948,"divMark":"@","divAcc":0,"puaFace":642,"survBase":1000,"survPua":32,"survCum":81426,"deathBase":47774,"deathPua":1534,"deathTotal":49308,"surrBase":47774,"surrPua":1534,"surrTotal":49308,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"},"86":{"year":86,"age":110,"cumPrem":45600,"div":948,"divMark":"@","divAcc":0,"puaFace":642,"survBase":0,"survPua":0,"survCum":81426,"deathBase":47938,"deathPua":1539,"deathTotal":49477,"surrBase":47938,"surrPua":1539,"surrTotal":49477,"prem":0,"divInSurr":0,"divInDeath":0,"divType":"cashMonthly"}},"base":{"1":{"year":1,"age":25,"cumPrem":4560,"death":6358,"reserve":3346,"surv":0,"survCum":0,"rpu":1684,"surr":2510,"prem":4560},"2":{"year":2,"age":26,"cumPrem":9120,"death":14604,"reserve":7686,"surv":0,"survCum":0,"rpu":3912,"surr":5842,"prem":4560},"3":{"year":3,"age":27,"cumPrem":13680,"death":23051,"reserve":12132,"surv":0,"survCum":0,"rpu":6086,"surr":9342,"prem":4560},"4":{"year":4,"age":28,"cumPrem":18240,"death":31704,"reserve":16686,"surv":0,"survCum":0,"rpu":8206,"surr":13016,"prem":4560},"5":{"year":5,"age":29,"cumPrem":22800,"death":40569,"reserve":21352,"surv":0,"survCum":0,"rpu":10278,"surr":16870,"prem":4560},"6":{"year":6,"age":30,"cumPrem":27360,"death":49647,"reserve":26130,"surv":560,"survCum":560,"rpu":12300,"surr":20904,"prem":4560},"7":{"year":7,"age":31,"cumPrem":31920,"death":48730,"reserve":30456,"surv":670,"survCum":1230,"rpu":14196,"surr":25888,"prem":4560},"8":{"year":8,"age":32,"cumPrem":36480,"death":55642,"reserve":34776,"surv":780,"survCum":2010,"rpu":16088,"surr":31300,"prem":4560},"9":{"year":9,"age":33,"cumPrem":41040,"death":62538,"reserve":39086,"surv":890,"survCum":2900,"rpu":17986,"surr":37132,"prem":4560},"10":{"year":10,"age":34,"cumPrem":45600,"death":69418,"reserve":43386,"surv":1000,"survCum":3900,"rpu":20000,"surr":43386,"prem":4560},"11":{"year":11,"age":35,"cumPrem":45600,"death":69476,"reserve":43422,"surv":1000,"survCum":4900,"rpu":0,"surr":43422,"prem":0},"12":{"year":12,"age":36,"cumPrem":45600,"death":69527,"reserve":43454,"surv":1000,"survCum":5900,"rpu":0,"surr":43454,"prem":0},"13":{"year":13,"age":37,"cumPrem":45600,"death":69575,"reserve":43484,"surv":1000,"survCum":6900,"rpu":0,"surr":43484,"prem":0},"14":{"year":14,"age":38,"cumPrem":45600,"death":69623,"reserve":43514,"surv":1000,"survCum":7900,"rpu":0,"surr":43514,"prem":0},"15":{"year":15,"age":39,"cumPrem":45600,"death":69664,"reserve":43540,"surv":1000,"survCum":8900,"rpu":0,"surr":43540,"prem":0},"16":{"year":16,"age":40,"cumPrem":45600,"death":69703,"reserve":43564,"surv":1000,"survCum":9900,"rpu":0,"surr":43564,"prem":0},"17":{"year":17,"age":41,"cumPrem":45600,"death":61040,"reserve":43600,"surv":1000,"survCum":10900,"rpu":0,"surr":43600,"prem":0},"18":{"year":18,"age":42,"cumPrem":45600,"death":61085,"reserve":43632,"surv":1000,"survCum":11900,"rpu":0,"surr":43632,"prem":0},"19":{"year":19,"age":43,"cumPrem":45600,"death":61130,"reserve":43664,"surv":1000,"survCum":12900,"rpu":0,"surr":43664,"prem":0},"20":{"year":20,"age":44,"cumPrem":45600,"death":61169,"reserve":43692,"surv":1000,"survCum":13900,"rpu":0,"surr":43692,"prem":0},"21":{"year":21,"age":45,"cumPrem":45600,"death":61206,"reserve":43718,"surv":1000,"survCum":14900,"rpu":0,"surr":43718,"prem":0},"22":{"year":22,"age":46,"cumPrem":45600,"death":61236,"reserve":43740,"surv":1000,"survCum":15900,"rpu":0,"surr":43740,"prem":0},"23":{"year":23,"age":47,"cumPrem":45600,"death":61264,"reserve":43760,"surv":1000,"survCum":16900,"rpu":0,"surr":43760,"prem":0},"24":{"year":24,"age":48,"cumPrem":45600,"death":61287,"reserve":43776,"surv":1000,"survCum":17900,"rpu":0,"surr":43776,"prem":0},"25":{"year":25,"age":49,"cumPrem":45600,"death":61304,"reserve":43788,"surv":1000,"survCum":18900,"rpu":0,"surr":43788,"prem":0},"26":{"year":26,"age":50,"cumPrem":45600,"death":61315,"reserve":43796,"surv":1000,"survCum":19900,"rpu":0,"surr":43796,"prem":0},"27":{"year":27,"age":51,"cumPrem":45600,"death":52601,"reserve":43834,"surv":1000,"survCum":20900,"rpu":0,"surr":43834,"prem":0},"28":{"year":28,"age":52,"cumPrem":45600,"death":52644,"reserve":43870,"surv":1000,"survCum":21900,"rpu":0,"surr":43870,"prem":0},"29":{"year":29,"age":53,"cumPrem":45600,"death":52685,"reserve":43904,"surv":1000,"survCum":22900,"rpu":0,"surr":43904,"prem":0},"30":{"year":30,"age":54,"cumPrem":45600,"death":52724,"reserve":43936,"surv":1000,"survCum":23900,"rpu":0,"surr":43936,"prem":0},"31":{"year":31,"age":55,"cumPrem":45600,"death":52757,"reserve":43964,"surv":1000,"survCum":24900,"rpu":0,"surr":43964,"prem":0},"32":{"year":32,"age":56,"cumPrem":45600,"death":52788,"reserve":43990,"surv":1000,"survCum":25900,"rpu":0,"surr":43990,"prem":0},"33":{"year":33,"age":57,"cumPrem":45600,"death":52817,"reserve":44014,"surv":1000,"survCum":26900,"rpu":0,"surr":44014,"prem":0},"34":{"year":34,"age":58,"cumPrem":45600,"death":52841,"reserve":44034,"surv":1000,"survCum":27900,"rpu":0,"surr":44034,"prem":0},"35":{"year":35,"age":59,"cumPrem":45600,"death":52863,"reserve":44052,"surv":1000,"survCum":28900,"rpu":0,"surr":44052,"prem":0},"36":{"year":36,"age":60,"cumPrem":45600,"death":52875,"reserve":44062,"surv":1000,"survCum":29900,"rpu":0,"surr":44062,"prem":0},"37":{"year":37,"age":61,"cumPrem":45600,"death":48513,"reserve":44102,"surv":1000,"survCum":30900,"rpu":0,"surr":44102,"prem":0},"38":{"year":38,"age":62,"cumPrem":45600,"death":48557,"reserve":44142,"surv":1000,"survCum":31900,"rpu":0,"surr":44142,"prem":0},"39":{"year":39,"age":63,"cumPrem":45600,"death":48596,"reserve":44178,"surv":1000,"survCum":32900,"rpu":0,"surr":44178,"prem":0},"40":{"year":40,"age":64,"cumPrem":45600,"death":48636,"reserve":44214,"surv":1000,"survCum":33900,"rpu":0,"surr":44214,"prem":0},"41":{"year":41,"age":65,"cumPrem":45600,"death":48669,"reserve":44244,"surv":1000,"survCum":34900,"rpu":0,"surr":44244,"prem":0},"42":{"year":42,"age":66,"cumPrem":45600,"death":48697,"reserve":44270,"surv":1000,"survCum":35900,"rpu":0,"surr":44270,"prem":0},"43":{"year":43,"age":67,"cumPrem":45600,"death":48722,"reserve":44292,"surv":1000,"survCum":36900,"rpu":0,"surr":44292,"prem":0},"44":{"year":44,"age":68,"cumPrem":45600,"death":48741,"reserve":44310,"surv":1000,"survCum":37900,"rpu":0,"surr":44310,"prem":0},"45":{"year":45,"age":69,"cumPrem":45600,"death":48752,"reserve":44320,"surv":1000,"survCum":38900,"rpu":0,"surr":44320,"prem":0},"46":{"year":46,"age":70,"cumPrem":45600,"death":48752,"reserve":44320,"surv":1000,"survCum":39900,"rpu":0,"surr":44320,"prem":0},"47":{"year":47,"age":71,"cumPrem":45600,"death":45274,"reserve":44386,"surv":1000,"survCum":40900,"rpu":0,"surr":44386,"prem":0},"48":{"year":48,"age":72,"cumPrem":45600,"death":45339,"reserve":44450,"surv":1000,"survCum":41900,"rpu":0,"surr":44450,"prem":0},"49":{"year":49,"age":73,"cumPrem":45600,"death":45405,"reserve":44514,"surv":1000,"survCum":42900,"rpu":0,"surr":44514,"prem":0},"50":{"year":50,"age":74,"cumPrem":45600,"death":45470,"reserve":44578,"surv":1000,"survCum":43900,"rpu":0,"surr":44578,"prem":0},"51":{"year":51,"age":75,"cumPrem":45600,"death":45535,"reserve":44642,"surv":1000,"survCum":44900,"rpu":0,"surr":44642,"prem":0},"52":{"year":52,"age":76,"cumPrem":45600,"death":45599,"reserve":44704,"surv":1000,"survCum":45900,"rpu":0,"surr":44704,"prem":0},"53":{"year":53,"age":77,"cumPrem":45600,"death":45662,"reserve":44766,"surv":1000,"survCum":46900,"rpu":0,"surr":44766,"prem":0},"54":{"year":54,"age":78,"cumPrem":45600,"death":45723,"reserve":44826,"surv":1000,"survCum":47900,"rpu":0,"surr":44826,"prem":0},"55":{"year":55,"age":79,"cumPrem":45600,"death":45780,"reserve":44882,"surv":1000,"survCum":48900,"rpu":0,"surr":44882,"prem":0},"56":{"year":56,"age":80,"cumPrem":45600,"death":45837,"reserve":44938,"surv":1000,"survCum":49900,"rpu":0,"surr":44938,"prem":0},"57":{"year":57,"age":81,"cumPrem":45600,"death":45890,"reserve":44990,"surv":1000,"survCum":50900,"rpu":0,"surr":44990,"prem":0},"58":{"year":58,"age":82,"cumPrem":45600,"death":45941,"reserve":45040,"surv":1000,"survCum":51900,"rpu":0,"surr":45040,"prem":0},"59":{"year":59,"age":83,"cumPrem":45600,"death":45988,"reserve":45086,"surv":1000,"survCum":52900,"rpu":0,"surr":45086,"prem":0},"60":{"year":60,"age":84,"cumPrem":45600,"death":46031,"reserve":45128,"surv":1000,"survCum":53900,"rpu":0,"surr":45128,"prem":0},"61":{"year":61,"age":85,"cumPrem":45600,"death":46070,"reserve":45166,"surv":1000,"survCum":54900,"rpu":0,"surr":45166,"prem":0},"62":{"year":62,"age":86,"cumPrem":45600,"death":46102,"reserve":45198,"surv":1000,"survCum":55900,"rpu":0,"surr":45198,"prem":0},"63":{"year":63,"age":87,"cumPrem":45600,"death":46129,"reserve":45224,"surv":1000,"survCum":56900,"rpu":0,"surr":45224,"prem":0},"64":{"year":64,"age":88,"cumPrem":45600,"death":46147,"reserve":45242,"surv":1000,"survCum":57900,"rpu":0,"surr":45242,"prem":0},"65":{"year":65,"age":89,"cumPrem":45600,"death":46158,"reserve":45252,"surv":1000,"survCum":58900,"rpu":0,"surr":45252,"prem":0},"66":{"year":66,"age":90,"cumPrem":45600,"death":46160,"reserve":45254,"surv":1000,"survCum":59900,"rpu":0,"surr":45254,"prem":0},"67":{"year":67,"age":91,"cumPrem":45600,"death":45360,"reserve":45360,"surv":1000,"survCum":60900,"rpu":0,"surr":45360,"prem":0},"68":{"year":68,"age":92,"cumPrem":45600,"death":45468,"reserve":45468,"surv":1000,"survCum":61900,"rpu":0,"surr":45468,"prem":0},"69":{"year":69,"age":93,"cumPrem":45600,"death":45580,"reserve":45580,"surv":1000,"survCum":62900,"rpu":0,"surr":45580,"prem":0},"70":{"year":70,"age":94,"cumPrem":45600,"death":45694,"reserve":45694,"surv":1000,"survCum":63900,"rpu":0,"surr":45694,"prem":0},"71":{"year":71,"age":95,"cumPrem":45600,"death":45810,"reserve":45810,"surv":1000,"survCum":64900,"rpu":0,"surr":45810,"prem":0},"72":{"year":72,"age":96,"cumPrem":45600,"death":45930,"reserve":45930,"surv":1000,"survCum":65900,"rpu":0,"surr":45930,"prem":0},"73":{"year":73,"age":97,"cumPrem":45600,"death":46052,"reserve":46052,"surv":1000,"survCum":66900,"rpu":0,"surr":46052,"prem":0},"74":{"year":74,"age":98,"cumPrem":45600,"death":46178,"reserve":46178,"surv":1000,"survCum":67900,"rpu":0,"surr":46178,"prem":0},"75":{"year":75,"age":99,"cumPrem":45600,"death":46306,"reserve":46306,"surv":1000,"survCum":68900,"rpu":0,"surr":46306,"prem":0},"76":{"year":76,"age":100,"cumPrem":45600,"death":46438,"reserve":46438,"surv":1000,"survCum":69900,"rpu":0,"surr":46438,"prem":0},"77":{"year":77,"age":101,"cumPrem":45600,"death":46574,"reserve":46574,"surv":1000,"survCum":70900,"rpu":0,"surr":46574,"prem":0},"78":{"year":78,"age":102,"cumPrem":45600,"death":46712,"reserve":46712,"surv":1000,"survCum":71900,"rpu":0,"surr":46712,"prem":0},"79":{"year":79,"age":103,"cumPrem":45600,"death":46852,"reserve":46852,"surv":1000,"survCum":72900,"rpu":0,"surr":46852,"prem":0},"80":{"year":80,"age":104,"cumPrem":45600,"death":46998,"reserve":46998,"surv":1000,"survCum":73900,"rpu":0,"surr":46998,"prem":0},"81":{"year":81,"age":105,"cumPrem":45600,"death":47146,"reserve":47146,"surv":1000,"survCum":74900,"rpu":0,"surr":47146,"prem":0},"82":{"year":82,"age":106,"cumPrem":45600,"death":47298,"reserve":47298,"surv":1000,"survCum":75900,"rpu":0,"surr":47298,"prem":0},"83":{"year":83,"age":107,"cumPrem":45600,"death":47452,"reserve":47452,"surv":1000,"survCum":76900,"rpu":0,"surr":47452,"prem":0},"84":{"year":84,"age":108,"cumPrem":45600,"death":47612,"reserve":47612,"surv":1000,"survCum":77900,"rpu":0,"surr":47612,"prem":0},"85":{"year":85,"age":109,"cumPrem":45600,"death":47774,"reserve":47774,"surv":1000,"survCum":78900,"rpu":0,"surr":47774,"prem":0},"86":{"year":86,"age":110,"cumPrem":45600,"death":47938,"reserve":47938,"surv":47938,"survCum":126838,"rpu":0,"surr":47938,"prem":0}},"meta":{"product":"南山人壽年年發美元利率變動型還本終身保險（定期給付型）","code":"10AUALE","effective":"115/11/01","declared":"4.40","assumed":"2.50","age":"25","sex":"男","currency":"美元","sumAssured":"2萬元","payYears":10,"notices":["#：抵繳應繳保險費，並於累積保險費中扣除。@：現金給付","下表增值回饋分享金與「累計增額繳清保險基本保額」之相關數值皆為假設數值，僅供參考，係假設以【115/11/01】為生效日及每年宣告利率皆為4.40%(非保證利率)下計算，實際數值會因每月宣告利率不同而較高或較低。","宣告利率並非固定利率，會隨南山人壽定期宣告而改變，可能因宣告利率較低，而導致當期增值回饋分享金金額為零之情形。","本商品預定利率為2.50%，其係本公司用以計算保險費及解約金之依據之一，非本商品的年化報酬率。"],"divMethod":["第6保單年度(含)以前","購買增額繳清保險","第7保單年度起","現金給付(月給付)"],"insured":"（範例）","occ":"S03","payMode":"年繳","payYearsText":"10","saText":"2萬元","premBefore":"4,654","premAfter":"4,606","annualPrem":4560,"autoPayPrem":4560},"warnings":[],"lastYear":86};
+let RES = EXAMPLE, DVER = 'est', DN = null, SEL = 10, A = null, A0 = null, A0RATE = null, A0RES = null;
+let RAFID = 0;
+function schedule() { if (RAFID) return; RAFID = requestAnimationFrame(() => { RAFID = 0; render(); }); }
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = (v) => v == null ? '─' : (Math.round(v) === 0 ? '─' : Math.round(v).toLocaleString('en-US'));
+const pct = (v, d = 2) => v == null ? '─' : (v * 100).toFixed(d) + '%';
+const ng = (v) => v != null && v < 0 ? ' neg' : '';
+const bp = (h) => String(h).replace(/[（(][^（()）]*?[)）]/g, (x) => '<span class="paren' + (/^[（(](預估值|末|折扣後)[)）]$/.test(x) ? ' blink' : '') + '">' + x + '</span>');
+const opts = () => ({ k: Number($('k').value) / 100, rate: Math.max(0, Number($('rate').value) || 0) / 100 });
+
+function renderMeta() {
+  const m = RES.meta;
+  $('h-sub').textContent = (m.product || '') + ' ' + (m.code || '');
+  $('info').innerHTML = (['被保險人： ' + esc(m.insured || ''), '保險年齡：' + esc(m.age || ''), '性別：' + esc(m.sex || ''), '職業代碼：' + esc(m.occ || '')].map(x => '<span>' + x + '</span>').join(''));
+  $('paymode').innerHTML = '<span>繳費別 :' + esc(m.payMode || '') + '</span><span>幣別/單位：' + esc(m.currency || '') + '/元</span>';
+  $('prod').innerHTML = bp('<thead><tr><th class="b">險種名稱</th><th class="b">繳費<br>年期</th><th class="b">保額</th><th class="b">折扣前保費</th><th class="b">高保額或集體彙繳件<br>折扣後保費(如有)</th></tr></thead>') + '<tbody><tr><td class="l">' + esc(m.product) + ' ' + esc(m.code) + '</td><td class="c">' + esc(m.payYearsText || m.payYears) + '</td><td>' + esc(m.saText || m.sumAssured || '') + '</td><td>' + esc(m.premBefore || '') + '</td><td>' + esc(m.premAfter || '') + '</td></tr></tbody>';
+  $('autopay').textContent = m.autoPayPrem ? '如辦理金融機構自動轉帳，扣款成功折扣1%後保險費 : ' + fmt(m.autoPayPrem) : '';
+  const dm = m.divMethod || [];
+  $('method').innerHTML = dm.length ? '<tbody><tr>' + dm.map(x => '<td>' + esc(x) + '</td>').join('') + '</tr></tbody>' : '<tbody><tr><td>（建議書未列）</td></tr></tbody>';
+  const nts = (m.notices || []).map(t => '<p' + (/假設數值|宣告利率並非/.test(t) ? ' class="red"' : '') + '>▓ ' + esc(t) + '</p>').join('');
+  $('notice').innerHTML = ('<p style="padding:0;text-indent:0">試算表注意事項：</p>' + nts +
+    '<p class="red" id="khint"></p>' +
+    '<p>▓ 表格最右方 XIRR 為本試算加列，假設於該保單年度末終止契約：「不含分享金(C+D)」以 C+D 還本金及 G+H 計算；「含分享金(A+C+D)」再加入 A（或 B）。D、F、H 為建議書預估值，非保證。NPV 正負：以上方折現率把所有保費與領回金額折成今天的價值後相減，正數代表這張保單優於年報酬率等於折現率的其他選擇，負數則相反。身故金、身故 XIRR、回收倍數請點選年度查看。</p>');
+}
+
+function render() {
+  const o = opts();
+  $('kval').textContent = Math.round(o.k * 100) + '%';
+  $('k').style.setProperty('--p', Math.round(o.k * 100) + '%');
+  const kh = document.getElementById('khint');
+  if (kh) kh.textContent = ('▓ 本試算之增值回饋分享金（A、B 及合計欄所含部分）目前按建議書預估值之 ' + Math.round(o.k * 100) + '% 計算；0% 為不含分享金，100% 為假設宣告利率 ' + (RES.meta.declared || '?') + '%（非保證利率）之預估值，中間比例為等比例估算，非依條款以其他宣告利率精算。');
+  A = InsCalc.analyze(RES, o);
+  if (!A0 || A0RATE !== o.rate || A0RES !== RES) { A0 = InsCalc.analyze(RES, { k: 0, rate: o.rate }); A0RATE = o.rate; A0RES = RES; }
+  const R = A.rows, R0 = A0.rows, L = RES.lastYear;
+  const cols = [10, 20, 30].filter(n => n < L).concat([L]);
+  // 直式摘要：欄＝三種版本，列＝回本年度、各年度 XIRR、滿期回收倍數（手機不用左右拉）
+  const z = R[L - 1], z0 = R0[L - 1], K = Math.round(o.k * 100);
+  const V = [
+    { lab: '含分享金<br><small>A+C+D（' + K + '%）</small>', cls: 'blue', be: A.breakevenE, x: n => R[n - 1].xirrE, m: z.multE, th: 'b' },
+    { lab: '不含分享金<br><small>C+D</small>', cls: '', be: A0.breakevenE, x: n => R0[n - 1].xirrE, m: z0.multE, th: '' },
+    { lab: '保證<br><small>僅基本保額 C</small>', cls: '', be: A.breakevenB, x: n => R[n - 1].xirrB, m: z.multB, th: '' },
+  ];
+  let h = '<thead><tr><th>保單年度<br><small>若當年度末解約</small></th>' + V.map(v => '<th class="' + v.th + '">' + v.lab + '</th>').join('') + '</tr></thead><tbody>';
+  h += '<tr class="berow"><td class="c lab">回本年度</td>' + V.map(v => '<td><b class="' + v.cls + '">' + (v.be == null ? '未回本' : '第 ' + v.be + ' 年') + '</b></td>').join('') + '</tr>';
+  for (let n = 1; n <= L; n++) {
+    const marks = V.map(v => v.be === n);
+    const rc = [n % 5 === 0 ? 'five' : '', marks.some(Boolean) ? 'berow2' : ''].filter(Boolean).join(' ');
+    h += '<tr' + (rc ? ' class="' + rc + '"' : '') + '><td class="c lab">' + (n === L ? '第 ' + n + ' 年（滿期）' : '第 ' + n + ' 年') + '<small>' + RES.main[n].age + ' 歲</small></td>' +
+      V.map((v, i) => '<td>' + (marks[i] ? '<i class="bedot">回本</i>' : '') + '<b class="' + v.cls + ng(v.x(n)) + '">' + pct(v.x(n)) + '</b></td>').join('') + '</tr>';
+  }
+  h += '<tr class="multrow"><td class="c lab">滿期回收倍數</td>' + V.map(v => '<td><b class="' + v.cls + '">' + v.m.toFixed(2) + ' 倍</b></td>').join('') + '</tr></tbody>';
+  $('sum').innerHTML = h;
+  renderTable();
+  renderSel();
+  if (DN) renderDetail();
+}
+
+function renderTable() {
+  const R = A.rows, RT = (opts().rate * 100).toFixed(2) + '%';
+  const hasB = Object.values(RES.main).some(m => m && m.divAcc > 0);
+  const sg = (v) => v == null ? '─' : (v > 0 ? '+' : '') + fmt(v);
+  let h = '<thead><tr>' +
+    '<th rowspan="2">保單<br>年度<br>(末)</th><th rowspan="2">保險<br>年齡</th><th rowspan="2" class="p">累積<br>保險費<br>(折扣後)</th>' +
+    '<th class="y" colspan="' + (hasB ? 3 : 2) + '">增值回饋分享金(預估值)</th><th class="y" colspan="3">生存還本保險金(預估值)</th>' +
+    '<th class="y" colspan="3">終止契約領取金額(註2)</th>' +
+    '<th class="y" colspan="2">終止契約 XIRR(年化報酬率)</th><th class="y" colspan="2">NPV 正負（折現率 ' + RT + '）</th>' +
+    '</tr><tr>' +
+    '<th class="wrap">當年度<br>金額<br>(A)</th>' + (hasB ? '<th class="wrap">儲存生息<br>之<br>累計金額<br>(B)</th>' : '') + '<th class="wrap">累計增額繳清<br>保險基本保額</th>' +
+    '<th class="wrap">「基本保<br>額」對應之<br>金額<br>(C)</th><th class="wrap">「累計增額繳清<br>保險基本保<br>額」對應之金<br>額(預估值)(D)</th><th class="wrap b">累計金額<br>(預估值)<br>(累計C+D)</th>' +
+    '<th class="wrap">「基本保<br>額」對應之金<br>額<br>(G)</th><th class="wrap">「累計增額繳<br>清保險基本保<br>額」對應之金<br>額(預估值)(H)</th><th class="wrap g">合計<br>(預估值)<br>(A+G+H)' + (hasB ? '<br>(儲存生息時<br>為：B+G+H)' : '') + '</th>' +
+    '<th class="wrap">不含分享金<br>(C+D)</th><th class="wrap b">含分享金<br>(A+C+D)</th><th class="wrap">不含分享金<br>(C+D)</th><th class="wrap b">含分享金<br>(A+C+D)</th>' +
+    '</tr></thead><tbody>';
+  h = bp(h);
+  R.forEach((r, i) => { const r0 = A0.rows[i];
+    const mark = r.divMark && r.divK ? r.divMark : '';
+    const c = [r.n % 5 === 0 ? 'five' : '', r.n === A.breakevenE ? 'be' : '', r.n === SEL ? 'sel' : ''].filter(Boolean).join(' ');
+    h += '<tr tabindex="0" data-n="' + r.n + '"' + (c ? ' class="' + c + '"' : '') + '>' +
+      '<td class="c">' + r.n + '</td><td class="c">' + r.age + '</td><td class="red">' + fmt(r.cumPrem) + '</td>' +
+      '<td>' + fmt(r.divK) + mark + '</td>' + (hasB ? '<td>' + fmt(r.divAccK) + '</td>' : '') + '<td>' + fmt(r.puaFace) + '</td>' +
+      '<td>' + fmt(r.survBaseM) + '</td><td>' + fmt(r.survPua) + '</td><td>' + fmt(r.survCum) + '</td>' +
+      '<td>' + fmt(r.surrBaseM) + '</td><td>' + fmt(r.surrPua) + '</td><td class="green">' + fmt(r.surrEst) + '</td>' +
+      '<td class="' + ng(r0.xirrE) + '">' + pct(r0.xirrE) + '</td><td class="blue' + ng(r.xirrE) + '">' + pct(r.xirrE) + '</td>' +
+      '<td class="' + ng(r0.npvE) + '">' + sg(r0.npvE) + '</td><td class="blue' + ng(r.npvE) + '">' + sg(r.npvE) + '</td></tr>';
+  });
+  $('tbl').innerHTML = h + '</tbody>';
+  // 手機版：每年一張卡片，不用左右拉
+  const cell = (lab, v, cls) => '<div class="yc-c"><span>' + lab + '</span><b class="' + (cls || '') + '">' + v + '</b></div>';
+  let c = '';
+  R.forEach((r, i) => { const r0 = A0.rows[i];
+    const mark = r.divMark && r.divK ? r.divMark : '';
+    const cls = ['yc', r.n % 5 === 0 ? 'five' : '', r.n === A.breakevenE ? 'be' : '', r.n === SEL ? 'sel' : ''].filter(Boolean).join(' ');
+    c += '<div class="' + cls + '" tabindex="0" data-n="' + r.n + '">' +
+      '<div class="yc-h"><b>第 ' + r.n + ' 年</b><span>' + r.age + ' 歲</span>' + (r.n === A.breakevenE ? '<em>回本</em>' : '') + '<span class="yc-p">累積保費 <b class="red">' + fmt(r.cumPrem) + '</b></span></div>' +
+      '<div class="yc-g">' +
+        '<div class="yc-l">分享金</div>' + cell('當年度(A)', fmt(r.divK) + mark) + (hasB ? cell('儲存生息(B)', fmt(r.divAccK)) : '') + cell('增額繳清保額', fmt(r.puaFace)) + (hasB ? '' : '<div class="yc-c"></div>') +
+        '<div class="yc-l">還本金</div>' + cell('基本(C)', fmt(r.survBaseM)) + cell('增額(D)', fmt(r.survPua)) + cell('累計 C+D', fmt(r.survCum), 'blue') +
+        '<div class="yc-l">解約金</div>' + cell('基本(G)', fmt(r.surrBaseM)) + cell('增額(H)', fmt(r.surrPua)) + cell('合計', fmt(r.surrEst), 'green') +
+        '<div class="yc-l">XIRR</div>' + cell('不含分享金', pct(r0.xirrE), ng(r0.xirrE).trim()) + cell('含分享金', pct(r.xirrE), 'blue' + ng(r.xirrE)) + '<div class="yc-c"></div>' +
+        '<div class="yc-l">NPV</div>' + cell('不含分享金', sg(r0.npvE), ng(r0.npvE).trim()) + cell('含分享金', sg(r.npvE), 'blue' + ng(r.npvE)) + cell('折現率', RT) +
+      '</div></div>';
+  });
+  $('cards').innerHTML = c;
+}
+
+function renderDetail() {
+  const o = opts(), n = DN, mat = n === RES.lastYear;
+  const oo = DVER === 'mid' ? { k: 0, rate: o.rate } : o, base = DVER === 'base' ? 'base' : 'est';
+  const dS = InsCalc.detail(RES, n, oo, base), dD = InsCalc.detail(RES, n, oo, base + '-death');
+  $('ptitle').textContent = '第 ' + n + ' 保單年度末' + (mat ? '滿期' : '終止契約／身故') + '　歷年現金流明細';
+  $('psub').innerHTML = '<span>' + (DVER === 'base' ? '保證（僅基本保額 C、G、E）' : DVER === 'mid' ? '不含分享金（C+D）' : '含分享金（A+C+D，分享金 ' + Math.round(o.k * 100) + '%）') + '</span><span>折現率：' + (o.rate * 100).toFixed(2) + '%</span>';
+  const start = InsCalc.rocToDate(RES.meta.effective) || new Date(Date.UTC(2026, 0, 1));
+  const fac = (y) => 1 / Math.pow(1 + o.rate, ((addY(start, y) - start) / 86400000 / 365));
+  const group = (d) => {
+    const byY = [];
+    for (let y = 1; y <= n; y++) byY.push({ y, prem: 0, surv: 0, div: 0, exit: 0, pv: 0, monthly: false });
+    for (const r of d.rows) { const b = byY[r.year - 1]; b[r.kind] += r.amt; b.pv += r.pv; if (r.label.includes('(月)')) b.monthly = true; }
+    return byY;
+  };
+  const gS = group(dS), gD = group(dD);
+  let anyMonthly = false, cum = 0;
+  const row = (b, cumv, lab, cls) => {
+    if (b.monthly) anyMonthly = true;
+    const net = b.prem + b.surv + b.div + b.exit;
+    return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="c">' + b.y + (lab ? '<br><small>' + lab + '</small>' : '') + '</td><td class="c">' + RES.main[b.y].age + '</td><td class="red">' + fmt(b.prem) + '</td><td>' + fmt(b.surv) + '</td><td>' + fmt(b.div) + (b.monthly ? '<sup>月</sup>' : '') + '</td><td class="green">' + (lab === '若身故' ? '─' : fmt(lab ? b.exit : 0)) + '</td><td class="blue">' + (lab === '若身故' ? fmt(b.exit) : '─') + '</td><td class="' + (net < 0 ? 'red' : '') + '"><b>' + fmt(net) + '</b></td><td>' + fac(b.y - 1).toFixed(5) + '</td><td>' + fac(b.y).toFixed(5) + '</td><td class="' + (b.pv < 0 ? 'red' : '') + '">' + fmt(b.pv) + '</td><td class="blue' + ng(cumv) + '"><b>' + fmt(cumv) + '</b></td></tr>';
+  };
+  let h = bp('<thead><tr><th class="y">保單<br>年度</th><th class="y">保險<br>年齡</th><th class="y p">繳交保費<br>(年初)</th><th class="y">生存還本<br>保險金<br>(年末)</th><th class="y">增值回饋<br>分享金</th><th class="y g">' + (mat ? '祝壽保險金<br>(滿期)' : '終止契約<br>領取金額<br>(年末)') + '</th><th class="y b">身故<br>保險金<br>(年末)</th><th class="y">當年度<br>現金流</th><th class="y">PV factor<br>(年初)</th><th class="y">PV factor<br>(年末)</th><th class="y">當年度<br>PV</th><th class="y b">累計<br>NPV</th></tr></thead>') + '<tbody>';
+  for (let i = 0; i < n - 1; i++) { cum += gS[i].pv; h += row(gS[i], cum, '', (i + 1) % 5 === 0 ? 'five' : ''); }
+  h += row(gS[n - 1], cum + gS[n - 1].pv, mat ? '滿期' : '若終止契約', 'five');
+  if (!mat) h += row(gD[n - 1], cum + gD[n - 1].pv, '若身故', 'five');
+  $('dtbl').innerHTML = h + '</tbody>';
+  $('dnote').innerHTML = '第 1～' + (n - 1) + ' 年兩種情境相同；第 ' + n + ' 年分列「若終止契約」與「若身故」。終止契約領取金額依條款第十一條已含當年度還本金，身故當年度則不領還本金。當年度 PV ＝ 保費 × PV factor(年初) ＋ 年末給付 × PV factor(年末)。' + (anyMonthly ? '標「月」者為逐月給付之分享金，PV 依每筆實際給付日計算後加總。' : '');
+  $('psum').innerHTML = yearSummaryHTML(n, false);
+}
+
+function versionOpts(o) { return DVER === 'mid' ? { k: 0, rate: o.rate } : o; }
+function yearSummaryHTML(n, withBtn) {
+  const o = opts(), oo = versionOpts(o), base = DVER === 'base' ? 'base' : 'est', mat = n === RES.lastYear;
+  const one = (death) => {
+    const d = InsCalc.detail(RES, n, oo, base + (death ? '-death' : ''));
+    let inNom = 0, premNom = 0, exitAmt = 0;
+    for (const r of d.rows) { if (r.kind === 'prem') premNom -= r.amt; else inNom += r.amt; if (r.kind === 'exit') exitAmt += r.amt; }
+    return { d, inNom, premNom, exitAmt };
+  };
+  const row = (lab, x, amtCls, btnSpan) => '<tr><td class="c">' + lab + '</td><td class="' + amtCls + '"><b>' + fmt(x.exitAmt) + '</b></td><td><b class="blue' + ng(x.d.xirr) + '">' + pct(x.d.xirr, 3) + '</b></td><td><b class="blue' + ng(x.d.npv) + '">' + fmt(x.d.npv) + '</b></td><td>' + fmt(x.d.pvIn) + '</td><td class="red">' + fmt(x.d.pvOut) + '</td><td>' + (x.d.ratio == null ? '─' : pct(x.d.ratio, 1)) + '</td><td>' + (x.premNom ? (x.inNom / x.premNom).toFixed(3) + ' 倍' : '─') + '</td>' + (btnSpan ? '<td rowspan="' + btnSpan + '" class="c"><button class="detail-btn" type="button">詳細</button></td>' : '') + '</tr>';
+  const S = one(false), D = mat ? null : one(true);
+  let h = bp('<thead><tr><th class="b">情境</th><th class="b">' + (mat ? '祝壽保險金' : '解約金(終止契約領取金額)<br>／身故金(身故保險金)') + '</th><th class="b">XIRR</th><th class="b">NPV<br>(流入PV − 流出PV)</th><th class="b">流入 PV</th><th class="b">流出 PV(保費)</th><th class="b">現值回收率<br>(流入PV ÷ 保費PV)</th><th class="b">回收倍數<br>(領回總額 ÷ 已繳保費)</th>' + (withBtn ? '<th class="b">歷年明細</th>' : '') + '</tr></thead>') + '<tbody>';
+  h += row(mat ? '滿期' : '第 ' + n + ' 年末終止契約', S, 'green', withBtn ? (D ? 2 : 1) : 0);
+  if (D) h += row('第 ' + n + ' 年末身故', D, 'blue', 0);
+  return h + '</tbody>';
+}
+function renderSel() {
+  const n = Math.min(SEL, RES.lastYear), o = opts();
+  document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === DVER));
+  $('ytitle').textContent = '第 ' + n + ' 保單年度（保險年齡 ' + RES.main[n].age + ' 歲）試算結果・' + (DVER === 'base' ? '保證（僅基本保額）' : DVER === 'mid' ? '不含分享金（C+D）' : '含分享金（A+C+D，' + Math.round(o.k * 100) + '%）') + '・折現率 ' + (o.rate * 100).toFixed(2) + '%';
+  $('ysum').innerHTML = yearSummaryHTML(n, true);
+}
+function selectYear(n) {
+  SEL = n;
+  document.querySelectorAll('#tbl tr.sel, #cards .sel').forEach(r => r.classList.remove('sel'));
+  document.querySelectorAll('#tbl tr[data-n="' + n + '"], #cards [data-n="' + n + '"]').forEach(el => el.classList.add('sel'));
+  renderSel();
+  const ys = document.querySelector('.ysel'); const rc = ys.getBoundingClientRect();
+  if (rc.top > window.innerHeight - 80 || rc.bottom < 0) ys.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function addY(d, y) { return new Date(Date.UTC(d.getUTCFullYear() + y, d.getUTCMonth(), d.getUTCDate())); }
+function openDetail(n) { DN = n; renderDetail(); $('sheet').classList.add('open'); document.body.style.overflow = 'hidden'; $('close').focus({ preventScroll: true }); }
+function closeDetail() { $('sheet').classList.remove('open'); document.body.style.overflow = ''; const tr = document.querySelector('tr[data-n="' + DN + '"]'); DN = null; if (tr) tr.focus(); }
+
+// 停駐刻度：靠近 25%、50%、75% 時不吸；拉到或拉過刻度就停住，
+// 要再往外拉超過 3% 才會離開，所以 47%、48% 這些位置照樣調得到
+const SNAPS = [25, 50, 75], HOLD_R = 3;
+let held = null, prevV = Number($('k').value);
+function markTicks(v) {
+  document.querySelectorAll('.kwrap .ticks i').forEach((t, i) => t.classList.toggle('on', SNAPS[i] === v));
+  document.querySelectorAll('.kwrap [data-snap]').forEach(b => b.classList.toggle('on', Number(b.dataset.snap) === v));
+}
+function setK(v) {
+  $('k').value = v; $('kval').textContent = v + '%'; $('k').style.setProperty('--p', v + '%'); markTicks(v); prevV = v;
+}
+function bump() { const pl = $('kval'); pl.classList.remove('snap'); void pl.offsetWidth; pl.classList.add('snap'); if (navigator.vibrate) navigator.vibrate(8); }
+$('k').addEventListener('input', () => {
+  const raw = Number($('k').value);
+  let v = raw;
+  if (held != null && Math.abs(raw - held) <= HOLD_R) v = held;          // 阻力範圍內：停住
+  else {
+    held = null;
+    const lo = Math.min(prevV, raw), hi = Math.max(prevV, raw);
+    // 這次移動到達或跨過刻度（快速拖動也接得住），不含剛離開的起點
+    const hit = SNAPS.find(s => s !== prevV && s >= lo && s <= hi);
+    if (hit != null) { v = hit; held = hit; bump(); }
+  }
+  setK(v); schedule();
+});
+document.querySelectorAll('.kwrap [data-snap]').forEach(b => b.addEventListener('click', () => { const v = Number(b.dataset.snap); held = SNAPS.includes(v) ? v : null; setK(v); schedule(); }));
+markTicks(Number($('k').value));
+$('rate').addEventListener('input', () => { const v = $('rate').value; if (v === '' || isNaN(Number(v))) return; schedule(); });
+$('rate-reset').addEventListener('click', () => { $('rate').value = '1.75'; render(); });
+['tbl', 'cards'].forEach(id => {
+  $(id).addEventListener('click', (e) => { const tr = e.target.closest('[data-n]'); if (tr) selectYear(Number(tr.dataset.n)); });
+  $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') { const tr = e.target.closest('[data-n]'); if (tr) selectYear(Number(tr.dataset.n)); } });
+});
+$('close').addEventListener('click', closeDetail);
+$('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) closeDetail(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && DN) closeDetail(); });
+document.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { DVER = b.dataset.v; renderSel(); if (DN) renderDetail(); }));
+$('ysum').addEventListener('click', (e) => { if (e.target.closest('.detail-btn')) openDetail(SEL); });
+
+$('file').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  $('msg').innerHTML = '<div class="box notice">正在讀取 ' + esc(f.name) + '…</div>';
+  try {
+    if (!window.pdfjsLib) throw new Error('PDF 讀取元件沒有載入，請確認網路連線後重新整理頁面。');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+    const pages = [];
+    for (let p = 1; p <= doc.numPages; p++) {
+      const tc = await (await doc.getPage(p)).getTextContent();
+      pages.push(InsCalc.itemsToLines(tc.items.filter(i => i.str !== undefined).map(i => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width }))));
+    }
+    RES = InsCalc.parseProposal(pages); SEL = Math.min(10, RES.lastYear);
+    $('src').textContent = '目前顯示：' + f.name + '（' + doc.numPages + ' 頁，讀到 ' + RES.lastYear + ' 個保單年度）';
+    $('msg').innerHTML = RES.warnings.length ? '<div class="warn"><b>讀取時發現數字對不上，請對照建議書：</b><br>' + RES.warnings.slice(0, 8).map(esc).join('<br>') + '</div>' : '';
+    renderMeta(); render(); document.body.classList.remove('empty'); window.scrollTo({ top: 0 });
+  } catch (err) {
+    $('msg').innerHTML = '<div class="warn">無法讀取這份 PDF：' + esc(err.message || err) + '</div>';
+  }
+  e.target.value = '';
+});
+
+// 一開始只顯示上傳按鈕，上傳成功後才出現試算結果
+</script>
+</body>
+</html>
